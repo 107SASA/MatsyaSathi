@@ -1,0 +1,44 @@
+# Infrastructure only — PostgreSQL + MinIO.
+# The backend, admin dashboard and farmer app run on the host (see README.md §2).
+#
+#   docker compose up -d        # start
+#   docker compose ps           # postgres should report "healthy"
+#   docker compose down         # stop
+#   docker compose down -v      # stop + wipe the database volume (fresh start)
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: matsya
+      POSTGRES_PASSWORD: matsya
+      POSTGRES_DB: matsya_sathi
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matsya -d matsya_sathi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # S3-compatible object storage. Not required for any current feature — kept for
+  # future pond-image / doctor-document uploads (see docs/SECURITY.md §5).
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+volumes:
+  postgres_data:
+  minio_data:

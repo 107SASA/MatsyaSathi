@@ -1,0 +1,370 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Matsya Sathi - Mastering Ammonia Control</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+        }
+        
+        /* Premium Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+        }
+        
+        .glass-button {
+            background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.05) 100%);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Underwater Effects */
+        .bubbles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .bubble {
+            position: absolute;
+            bottom: -20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            animation: rise 8s infinite ease-in;
+        }
+        @keyframes rise {
+            0% {
+                bottom: -20px;
+                transform: translateX(0);
+                opacity: 0;
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                bottom: 100%;
+                transform: translateX(-20px);
+                opacity: 0;
+            }
+        }
+        .light-rays {
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 180deg at 50% 50%, rgba(255,255,255,0) 0deg, rgba(255,255,255,0.1) 45deg, rgba(255,255,255,0) 90deg);
+            animation: rotate-rays 30s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+            mix-blend-mode: overlay;
+        }
+        @keyframes rotate-rays {
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary-fixed": "#a3f69c",
+                        "secondary-container": "#62b4fe",
+                        "inverse-surface": "#2a3233",
+                        "surface-dim": "#d4dbdd",
+                        "outline-variant": "#bbc9cc",
+                        "on-primary-fixed-variant": "#004e59",
+                        "on-surface-variant": "#3c494c",
+                        "error": "#ba1a1a",
+                        "on-surface": "#161d1e",
+                        "on-tertiary-container": "#004b0f",
+                        "background": "#f4fbfd",
+                        "on-secondary-fixed-variant": "#004a78",
+                        "primary": "#006876",
+                        "surface-variant": "#dde4e6",
+                        "surface-container": "#e8eff1",
+                        "secondary": "#00629e",
+                        "tertiary-container": "#6dbd69",
+                        "secondary-fixed": "#cfe5ff",
+                        "outline": "#6c797c",
+                        "on-tertiary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "on-tertiary-fixed": "#002204",
+                        "tertiary": "#1b6d24",
+                        "on-error-container": "#93000a",
+                        "surface-container-high": "#e2e9eb",
+                        "inverse-on-surface": "#ebf2f4",
+                        "on-secondary": "#ffffff",
+                        "surface-tint": "#006876",
+                        "primary-container": "#00bcd4",
+                        "on-secondary-fixed": "#001d34",
+                        "on-tertiary-fixed-variant": "#005312",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-highest": "#dde4e6",
+                        "tertiary-fixed-dim": "#88d982",
+                        "surface": "#f4fbfd",
+                        "error-container": "#ffdad6",
+                        "primary-fixed-dim": "#44d8f1",
+                        "inverse-primary": "#44d8f1",
+                        "on-primary": "#ffffff",
+                        "secondary-fixed-dim": "#99cbff",
+                        "on-background": "#161d1e",
+                        "surface-container-low": "#eef5f7",
+                        "primary-fixed": "#a1efff",
+                        "on-primary-fixed": "#001f25",
+                        "on-secondary-container": "#004470",
+                        "on-primary-container": "#004650",
+                        "surface-bright": "#f4fbfd"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "xs": "4px",
+                        "md": "16px",
+                        "touch-target": "48px",
+                        "margin-desktop": "64px",
+                        "base": "8px",
+                        "gutter": "16px",
+                        "xl": "32px",
+                        "margin-mobile": "16px",
+                        "lg": "24px",
+                        "sm": "12px"
+                    },
+                    "fontFamily": {
+                        "headline-lg": ["Plus Jakarta Sans"],
+                        "body-md": ["Inter"],
+                        "title-lg": ["Plus Jakarta Sans"],
+                        "headline-lg-mobile": ["Plus Jakarta Sans"],
+                        "body-lg": ["Inter"],
+                        "label-lg": ["Inter"],
+                        "display-lg": ["Plus Jakarta Sans"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-[#2BBFD4] via-[#0E7C95] to-[#084B63] text-white font-body-md min-h-screen pb-32 relative overflow-x-hidden">
+<!-- Underwater Effects -->
+<div class="light-rays"></div>
+<div class="bubbles">
+<div class="bubble" style="left: 10%; width: 10px; height: 10px; animation-duration: 6s; animation-delay: 1s;"></div>
+<div class="bubble" style="left: 30%; width: 15px; height: 15px; animation-duration: 8s; animation-delay: 3s;"></div>
+<div class="bubble" style="left: 60%; width: 8px; height: 8px; animation-duration: 5s; animation-delay: 0s;"></div>
+<div class="bubble" style="left: 80%; width: 12px; height: 12px; animation-duration: 7s; animation-delay: 2s;"></div>
+</div>
+<!-- Top App Bar -->
+<header class="w-full top-0 sticky z-50 flex items-center justify-between px-margin-mobile h-touch-target bg-transparent relative">
+<div class="flex items-center gap-2">
+<button class="w-10 h-10 flex items-center justify-center text-white hover:bg-white/10 rounded-full transition-colors active:scale-95 duration-150 backdrop-blur-sm">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<img alt="Matsya Sathi Logo" class="h-8 w-auto object-contain brightness-0 invert drop-shadow-md" src="https://lh3.googleusercontent.com/aida/AP1WRLutqBS3dAM91TU__XOFrlrBk9UoRtCnWOscmH1f7jXtv2hntkyBOc0bnnqMfQCkuz8ugpmJQyqmwbaogdpdq9yMhs-CjV7hYp66QqU0V6-8YwHRCmaOMff_D_Uigv3WiPFJxUBn8XvG8iX1-HT6VqjOcn-0boFEnJKcbIIupESFu2w-NLsn2vMVl8PZqja1oDQJgEjBNPkaZ6efX02vm90kfnLQ7MnrL9WaFtclQWw4XOp7UHHEeqXtzURp-v9_DtrSpeuYEyXeJg">
+</div>
+<span class="font-headline-lg-mobile text-white drop-shadow-md tracking-tight absolute left-1/2 -translate-x-1/2 text-[20px]">Matsya Sathi</span>
+<button class="w-10 h-10 flex items-center justify-center text-white hover:bg-white/10 rounded-full transition-colors active:scale-95 duration-150 backdrop-blur-sm">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+</header>
+<!-- Main Content Canvas -->
+<main class="max-w-[1200px] mx-auto p-margin-mobile lg:p-margin-desktop grid grid-cols-1 lg:grid-cols-3 gap-lg relative z-10">
+<!-- Left Column: Video & Details -->
+<section class="lg:col-span-2 flex flex-col gap-lg">
+<!-- Video Player -->
+<div class="relative group aspect-video rounded-[24px] overflow-hidden shadow-lg glass-panel p-1">
+<img class="w-full h-full object-cover rounded-[20px]" data-alt="A cinematic wide shot of a modern, high-tech indoor aquaculture facility with glowing blue LED sensors monitoring water quality. The scene is crisp and professionally lit, featuring a clear water tank with Tilapia in the foreground. The aesthetic is clean, minimalist, and educational, consistent with a premium SaaS aquaculture management platform." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBBnhf5myRCL70NVrlQp5ChIpIV6pRRx1brt0VjX-zuv1YGl1ka_esFCGP9nSvaDhmB9aEtne1jtQy4IStgY3kS3WS1g8aKV2QyIgIn_ti1CF2mqnONDUFRIzatGsB9gii1UjronjfNrDSr_TnAbueVE8wN7TX6FpqNlDNXELq2wMhhdJAjf6gJKZeXkUfykLApwk2iIfvhHdnV4oQ5WYI6LrbsR3aTIaWULFQqEA6082sEbtq_wcQ">
+<div class="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-all flex items-center justify-center">
+<button class="w-20 h-20 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center text-white shadow-2xl hover:scale-110 active:scale-95 transition-transform border border-white/40">
+<span class="material-symbols-outlined !text-[48px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+</div>
+<!-- Video Controls Overlay -->
+<div class="absolute bottom-1 left-1 right-1 p-md bg-gradient-to-t from-black/80 to-transparent flex items-center justify-between rounded-b-[20px]">
+<div class="flex items-center gap-md text-white">
+<span class="material-symbols-outlined">pause</span>
+<span class="material-symbols-outlined">volume_up</span>
+<span class="font-label-lg text-label-lg">04:20 / 12:45</span>
+</div>
+<span class="material-symbols-outlined text-white">fullscreen</span>
+</div>
+</div>
+<!-- Video Info -->
+<div class="flex flex-col gap-sm">
+<div class="flex justify-between items-start">
+<h2 class="font-headline-lg-mobile lg:font-headline-lg text-headline-lg-mobile lg:text-headline-lg text-white drop-shadow-md">Mastering Ammonia Control</h2>
+<div class="flex gap-xs">
+<button class="p-base rounded-full hover:bg-white/10 transition-colors text-white"><span class="material-symbols-outlined">share</span></button>
+<button class="p-base rounded-full hover:bg-white/10 transition-colors text-white"><span class="material-symbols-outlined">bookmark_border</span></button>
+</div>
+</div>
+<div class="flex items-center gap-md text-white/80 font-label-lg">
+<span class="glass-panel text-white px-sm py-xs rounded-full text-xs">Biological Management</span>
+<div class="flex items-center gap-xs"><span class="material-symbols-outlined text-[18px]">schedule</span> 12:45</div>
+<div class="flex items-center gap-xs"><span class="material-symbols-outlined text-[18px]">visibility</span> 1.2k Views</div>
+</div>
+<p class="font-body-md text-body-md text-white/90 mt-sm leading-relaxed drop-shadow-sm">
+                    Learn the essential techniques for maintaining optimal water quality in your ponds. This module covers nitrogen cycle management, real-time ammonia testing procedures, and the immediate corrective actions required when levels exceed 0.05 mg/L. Essential for intensive shrimp and tilapia farming operations.
+                </p>
+</div>
+<!-- PDF Attachments -->
+<div class="mt-md">
+<h3 class="font-title-lg text-title-lg text-white mb-md drop-shadow-md">Course Materials</h3>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+<div class="glass-panel p-md rounded-2xl flex items-center justify-between hover:bg-white/15 transition-all cursor-pointer border-l-4 border-l-[#44d8f1]">
+<div class="flex items-center gap-md">
+<div class="w-12 h-12 rounded-xl bg-red-500/20 flex items-center justify-center text-red-200">
+<span class="material-symbols-outlined">picture_as_pdf</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-white">Ammonia Chart.pdf</p>
+<p class="text-xs text-white/70">2.4 MB • Resource Guide</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-white/60">download</span>
+</div>
+<div class="glass-panel p-md rounded-2xl flex items-center justify-between hover:bg-white/15 transition-all cursor-pointer border-l-4 border-l-[#44d8f1]">
+<div class="flex items-center gap-md">
+<div class="w-12 h-12 rounded-xl bg-red-500/20 flex items-center justify-center text-red-200">
+<span class="material-symbols-outlined">picture_as_pdf</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg text-white">Weekly Logs Template.pdf</p>
+<p class="text-xs text-white/70">1.1 MB • Checklist</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-white/60">download</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Right Column: Related Content -->
+<aside class="flex flex-col gap-lg">
+<h3 class="font-title-lg text-title-lg text-white drop-shadow-md">Related Lessons</h3>
+<div class="flex flex-col gap-md custom-scrollbar overflow-y-auto max-h-[800px] pr-2">
+<!-- Related Item 1 -->
+<div class="group flex gap-md p-2 rounded-2xl glass-panel hover:bg-white/15 transition-all cursor-pointer">
+<div class="relative w-32 h-20 flex-shrink-0 rounded-xl overflow-hidden bg-white/10">
+<img class="w-full h-full object-cover" data-alt="A close-up high-resolution shot of a hand dipping a water quality test strip into a vibrant green aquaculture pond. Soft sunlight illuminates the water droplets. The image style is clean, educational, and professionally captured for a high-end aquaculture management dashboard." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAyIaxbJWoJFb9Q3Z03AUMOcWlf_nDde_xmUtoZ5c2zwLI4I-2Ivf3JC72CJNXKzcdwMkXoPDfNw8vP42I2YFKKsvvPau-U55zXTKOzHXAQvGQth6olBGqglRijvJHOK-qLqpwMLZ7PO2X0qtMPSXKraCrlNdvyYr5n2ny_X6Xsod0c-xeEwtDXwZas7u4oZUqU3jzaW7169X5cF0M1gomy2pIOxs6xBsfH7sdTLdRLDWHrXFSbKE0">
+<div class="absolute bottom-1 right-1 bg-black/60 backdrop-blur-md text-white text-[10px] px-1.5 py-0.5 rounded-lg">08:15</div>
+</div>
+<div class="flex flex-col justify-center">
+<h4 class="font-label-lg text-label-lg text-white line-clamp-2 leading-tight group-hover:text-[#44d8f1] transition-colors">Dissolved Oxygen Basics</h4>
+<p class="text-xs text-white/70 mt-xs">Lesson 2 • 4.5k Views</p>
+</div>
+</div>
+<!-- Related Item 2 -->
+<div class="group flex gap-md p-2 rounded-2xl glass-panel hover:bg-white/15 transition-all cursor-pointer">
+<div class="relative w-32 h-20 flex-shrink-0 rounded-xl overflow-hidden bg-white/10">
+<img class="w-full h-full object-cover" data-alt="A wide overhead shot of multiple circular aquaculture ponds in a geometric grid layout, surrounded by lush green vegetation. The ponds have aerators creating ripples in the water. The aesthetic is clean and modern with a focus on sustainable agricultural engineering." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJz8lMM6u6FyPeOftk8Msu5bDcZzlZXErYgfRvhmiFawz7bYT14z2YbcMG7e_T2y0ZqtoI9LZlIiyHj-spRhObT4h24C7S2fcGiIeVczSokzep8URYV3Fw8VmslonxLigFcjCwS6KrZ2ipXYc_8KZ9j4T6SHCklWhKNbiSLlo-28l7Ed7WaI_0ldwQD-8s8qgOy6WI0WeVBgK4yIT-lUtGZKuNNyr8QjaxHgKUp_psPsL1P3Aui4M">
+<div class="absolute bottom-1 right-1 bg-black/60 backdrop-blur-md text-white text-[10px] px-1.5 py-0.5 rounded-lg">15:30</div>
+</div>
+<div class="flex flex-col justify-center">
+<h4 class="font-label-lg text-label-lg text-white line-clamp-2 leading-tight group-hover:text-[#44d8f1] transition-colors">PH Balance for Shrimp</h4>
+<p class="text-xs text-white/70 mt-xs">Lesson 3 • 2.1k Views</p>
+</div>
+</div>
+<!-- Related Item 3 -->
+<div class="group flex gap-md p-2 rounded-2xl glass-panel hover:bg-white/15 transition-all cursor-pointer">
+<div class="relative w-32 h-20 flex-shrink-0 rounded-xl overflow-hidden bg-white/10">
+<img class="w-full h-full object-cover" data-alt="An industrial macro shot of high-quality organic fish feed pellets being dispersed into clear blue water. The scene is bright and professional, emphasizing nutrition and quality control in a modern farm environment with soft blue and green highlights." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC8akU4KtRBxQVOUXUpgJ9YaJkhlJzJtLUHxbm-eryxdCFC6b07u59rd0LjItqnFJWCJn1Au_LXV8Ubo6Wvf8JauS959HE7Iac63dXsQJEAOQnEvBEeR9J-VpmSI0NonbcftDAzU74komV7JIoEurrpHUl4Y8i4nyWAntr4NY2a4tNeCdM0KJEmo8XepV34J5RRdFXLIMOkfFmJZSA3wwhGR_PG6JD47JGWjGDqgDthPIzZGVg4WTI">
+<div class="absolute bottom-1 right-1 bg-black/60 backdrop-blur-md text-white text-[10px] px-1.5 py-0.5 rounded-lg">06:45</div>
+</div>
+<div class="flex flex-col justify-center">
+<h4 class="font-label-lg text-label-lg text-white line-clamp-2 leading-tight group-hover:text-[#44d8f1] transition-colors">Feeding &amp; Water Impact</h4>
+<p class="text-xs text-white/70 mt-xs">Lesson 4 • 900 Views</p>
+</div>
+</div>
+<!-- Related Item 4 -->
+<div class="group flex gap-md p-2 rounded-2xl glass-panel hover:bg-white/15 transition-all cursor-pointer">
+<div class="relative w-32 h-20 flex-shrink-0 rounded-xl overflow-hidden bg-white/10">
+<img class="w-full h-full object-cover" data-alt="A modern digital display screen showing a real-time graph of water temperature and salinity. The UI on the screen is sleek and minimalist. The environment is a clean laboratory within a fish farm, lit with soft natural daylight and cool-toned interior lights." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAAaIX46xdQZdx6lET1gKO7DeFrrM_0UM03InpsX7gQ6V7fvmw2IQ6uLBTn6DMoS12XmBz46PPHwXmDX65JnLkG_zIObU2aWhSdBiYRzK6J-xUQr-VIK69bbItdqhNQ-g4epI4eeJFBeOYurOHJfBHdPH8eQP3YuM4PCAMH1isRTzJvhF6WCkVhVK0kBWxU4g7_-zdFmgwmm6gitDR8kPI3QJDRzDYI2Qn-JiWpZQ2fxY_8HlFsguM">
+<div class="absolute bottom-1 right-1 bg-black/60 backdrop-blur-md text-white text-[10px] px-1.5 py-0.5 rounded-lg">10:20</div>
+</div>
+<div class="flex flex-col justify-center">
+<h4 class="font-label-lg text-label-lg text-white line-clamp-2 leading-tight group-hover:text-[#44d8f1] transition-colors">Temperature &amp; Disease Control</h4>
+<p class="text-xs text-white/70 mt-xs">Lesson 5 • 3.2k Views</p>
+</div>
+</div>
+</div>
+<!-- Support/Consultation Card -->
+<div class="mt-md glass-panel bg-[#0E7C95]/50 border border-[#44d8f1]/30 text-white p-lg rounded-[24px] shadow-sm relative overflow-hidden">
+<div class="relative z-10">
+<h4 class="font-title-lg text-title-lg mb-xs drop-shadow-sm">Struggling with Ammonia?</h4>
+<p class="font-body-md text-body-md text-white/90 mb-md drop-shadow-sm">Speak with our expert ichthyologists for a personalized pond assessment.</p>
+<button class="glass-button text-white px-lg h-touch-target rounded-full font-label-lg flex items-center gap-md hover:bg-white/20 transition-all active:scale-95">
+                        Consult Expert
+                        <span class="material-symbols-outlined">arrow_forward</span>
+</button>
+</div>
+<!-- Abstract Design Decor -->
+<div class="absolute -right-4 -bottom-4 w-32 h-32 bg-[#44d8f1]/20 rounded-full blur-2xl"></div>
+</div>
+</aside>
+</main>
+<!-- Bottom Navigation Bar (Mobile only) -->
+<nav class="md:hidden fixed bottom-0 w-full z-50 rounded-t-3xl glass-panel bg-[#084B63]/80 border-t border-white/10 shadow-[0px_-8px_32px_rgba(0,0,0,0.2)] flex justify-around items-center h-[84px] pb-safe">
+<a class="flex flex-col items-center justify-center text-white/60 hover:text-white active:scale-90 transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-label-lg text-label-lg mt-1 text-xs">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-white relative active:scale-90 transition-transform" href="#">
+<div class="absolute inset-0 bg-white/20 rounded-full scale-125 -z-10 blur-sm"></div>
+<span class="material-symbols-outlined drop-shadow-md" data-icon="school" style="font-variation-settings: &quot;FILL&quot; 1;">school</span>
+<span class="font-label-lg text-label-lg mt-1 text-xs">Learning</span>
+</a>
+<a class="flex flex-col items-center justify-center text-white/60 hover:text-white active:scale-90 transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="medical_services">medical_services</span>
+<span class="font-label-lg text-label-lg mt-1 text-xs">Consult</span>
+</a>
+<a class="flex flex-col items-center justify-center text-white/60 hover:text-white active:scale-90 transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="font-label-lg text-label-lg mt-1 text-xs">Profile</span>
+</a>
+</nav>
+<!-- Micro-interaction Scripts -->
+<script>
+        // Simple progress bar mock
+        const videoPlayer = document.querySelector('.group.aspect-video');
+        videoPlayer.addEventListener('click', function() {
+            const playIcon = this.querySelector('.material-symbols-outlined[style*="FILL"]');
+            if (playIcon.innerText === 'play_arrow') {
+                playIcon.innerText = 'pause';
+            } else {
+                playIcon.innerText = 'play_arrow';
+            }
+        });
+    </script>
+</body></html>

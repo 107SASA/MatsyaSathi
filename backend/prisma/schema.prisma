@@ -1,0 +1,357 @@
+// Matsya Sathi — Prisma schema (PostgreSQL)
+// Data model per the SOW: farmers, doctors, categories, enquiries,
+// tutorials, notifications and admin users.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum NotificationAudience {
+  ALL
+  FARMERS
+  DOCTORS
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  SUPPORT_STAFF
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum EnquiryStatus {
+  PENDING
+  RESOLVED
+}
+
+enum AdminAlertType {
+  CONSULTATION
+  FARMER_REGISTERED
+  ENQUIRY_UPDATED
+  LEARNING_UPLOADED
+  FARMER_ISSUE
+  SYSTEM
+}
+
+// ---------------------------------------------------------------------------
+// Core models
+// ---------------------------------------------------------------------------
+
+model Farmer {
+  id              String   @id @default(cuid())
+  name            String
+  gender          Gender
+  phone           String   @unique
+  state           String
+  district        String
+  village         String
+  species         String
+  pondSize        Float
+  stockingDensity Float
+  photoUrl        String?
+  blocked         Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  enquiries         Enquiry[]
+  notificationReads NotificationRead[]
+  issues            FarmerIssue[]
+  tutorialViews     TutorialView[]
+
+  @@index([state, district])
+  @@index([blocked])
+}
+
+model Doctor {
+  id                 String   @id @default(cuid())
+  name               String
+  qualification      String
+  registrationNumber String?  @unique
+  experienceYears    Int
+  about              String?
+  photoUrl           String?
+  phone              String?
+  email              String?
+  languages          String[]
+  isActive           Boolean  @default(true)
+  verificationStatus VerificationStatus @default(VERIFIED)
+  rating             Float    @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  categories DoctorCategory[]
+  enquiries  Enquiry[]
+
+  @@index([isActive])
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  doctors   DoctorCategory[]
+  enquiries Enquiry[]
+  tutorials Tutorial[]
+}
+
+// Join table: many-to-many between Doctor and Category.
+model DoctorCategory {
+  doctorId   String
+  categoryId String
+  assignedAt DateTime @default(now())
+
+  doctor   Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([doctorId, categoryId])
+  @@index([doctorId])
+  @@index([categoryId])
+}
+
+model Enquiry {
+  id             String        @id @default(cuid())
+  farmerId       String
+  doctorId       String
+  categoryId     String?
+  messagePreview String
+  rating         Int?
+  status         EnquiryStatus @default(PENDING)
+  resolvedAt     DateTime?
+  createdAt      DateTime      @default(now())
+
+  farmer   Farmer    @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  doctor   Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([farmerId])
+  @@index([doctorId])
+  @@index([categoryId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Tutorial {
+  id         String   @id @default(cuid())
+  title      String
+  categoryId String
+  youtubeUrl String?
+  pdfUrl     String?
+  views      Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  category  Category           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  viewsLog  TutorialView[]
+  resources TutorialResource[]
+
+  @@index([categoryId])
+  @@index([createdAt])
+}
+
+// Lessons inside a tutorial/course. A single resource is just one row.
+model TutorialResource {
+  id         String   @id @default(cuid())
+  tutorialId String
+  title      String?
+  youtubeUrl String?
+  pdfUrl     String?
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  tutorial Tutorial @relation(fields: [tutorialId], references: [id], onDelete: Cascade)
+
+  @@index([tutorialId])
+}
+
+// Per-farmer learning activity. `Tutorial.views` is the distinct-viewer count.
+model TutorialView {
+  farmerId   String
+  tutorialId String
+  viewedAt   DateTime @default(now())
+
+  farmer   Farmer   @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  tutorial Tutorial @relation(fields: [tutorialId], references: [id], onDelete: Cascade)
+
+  @@id([farmerId, tutorialId])
+  @@index([farmerId])
+  @@index([tutorialId])
+  @@index([viewedAt])
+}
+
+model Notification {
+  id        String               @id @default(cuid())
+  title     String
+  body      String
+  audience  NotificationAudience @default(ALL)
+  // Optional geo-targeting (SOW: audience "all" OR by state / district). When a
+  // value is set only farmers in that state (and, if given, district) receive
+  // the broadcast. Null on an axis = no filter on that axis.
+  state     String?
+  district  String?
+  sentAt    DateTime?
+  // Sent-history log: snapshot of how many farmers matched at broadcast time.
+  sentCount Int?
+  createdAt DateTime             @default(now())
+
+  reads NotificationRead[]
+
+  @@index([audience])
+  @@index([sentAt])
+  @@index([state, district])
+}
+
+// Per-farmer read receipt for an in-app notification. A row exists only once the
+// farmer has seen the notification; "unread" = matching notifications with no row.
+model NotificationRead {
+  notificationId String
+  farmerId       String
+  readAt         DateTime @default(now())
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  farmer       Farmer       @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+
+  @@id([notificationId, farmerId])
+  @@index([farmerId])
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  email        String?   @unique
+  passwordHash String
+  role         AdminRole @default(SUPPORT_STAFF)
+  name         String?
+  language     String    @default("en")
+  emailNotifications Boolean @default(true)
+  pushNotifications  Boolean @default(true)
+  smsAlerts          Boolean @default(false)
+  darkMode           Boolean @default(false)
+  autoRefresh        Boolean @default(true)
+  // Sidebar module keys this admin may open. Super Admin always has every module.
+  permissions    String[]  @default([])
+  roleProfileId  String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  alertReads  AdminAlertRead[]
+  roleProfile AdminRoleProfile? @relation(fields: [roleProfileId], references: [id], onDelete: SetNull)
+
+  @@index([roleProfileId])
+}
+
+// In-app inbox for every admin (bell icon). Rows are shared; each admin has
+// their own read receipt. Emitted when farmers register, consult, report an
+// issue, or when learning material is published.
+model AdminAlert {
+  id        String         @id @default(cuid())
+  type      AdminAlertType
+  title     String
+  body      String
+  linkPath  String?
+  entityId  String?
+  createdAt DateTime       @default(now())
+
+  reads AdminAlertRead[]
+
+  @@index([createdAt])
+  @@index([type])
+}
+
+model AdminAlertRead {
+  alertId String
+  adminId String
+  readAt  DateTime @default(now())
+
+  alert AdminAlert @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  admin AdminUser  @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@id([alertId, adminId])
+  @@index([adminId])
+}
+
+// Named admin roles (Super Admin, Support Staff, plus custom). Users inherit
+// module permissions from the profile they are assigned.
+model AdminRoleProfile {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  isSystem    Boolean   @default(false)
+  privilege   AdminRole @default(SUPPORT_STAFF)
+  permissions String[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  users AdminUser[]
+}
+
+// Farmer-submitted problem from Help & Support. Distinct from a doctor enquiry.
+model FarmerIssue {
+  id        String   @id @default(cuid())
+  farmerId  String
+  message   String
+  createdAt DateTime @default(now())
+
+  farmer Farmer @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+
+  @@index([farmerId])
+  @@index([createdAt])
+}
+
+// One-time password codes for farmer phone login.
+// mock mode stores a bcrypt hash of a locally generated code.
+// sms mode stores Message Central's verificationId (never the OTP itself).
+model OtpCode {
+  id             String    @id @default(cuid())
+  phone          String
+  codeHash       String?
+  verificationId String?
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  attempts       Int       @default(0)
+  createdAt      DateTime  @default(now())
+
+  @@index([phone])
+  @@index([expiresAt])
+}
+
+// Append-only CUD trail for assets (doctors/tutorials/categories), users, and
+// roles. Written by the API after a successful mutation; never contains
+// passwords, OTP codes, phone numbers or e-mail addresses.
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorRole  String?
+  action     String
+  entityType String
+  entityId   String?
+  summary    String?
+  requestId  String?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+}

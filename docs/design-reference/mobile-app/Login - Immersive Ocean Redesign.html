@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Login - Matsya Sathi</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Manrope', sans-serif;
+        }
+        .font-display-lg { font-family: 'Manrope', sans-serif; }
+        .font-headline-lg { font-family: 'Manrope', sans-serif; }
+        .font-title-lg { font-family: 'Manrope', sans-serif; }
+        
+        /* Smooth transitions for inputs */
+        input:focus + label,
+        input:not(:placeholder-shown) + label {
+            transform: translateY(-20px) scale(0.85);
+            color: #44d8f1;
+        }
+
+        /* Premium Glassmorphism */
+        .glass-panel {
+            background: rgba(15, 20, 23, 0.4);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.25);
+        }
+        
+        .glass-button {
+            background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.05) 100%);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface": "#0f1417",
+                        "surface-dim": "#0f1417",
+                        "surface-bright": "#353a3d",
+                        "surface-container-lowest": "#0a0f12",
+                        "surface-container-low": "#171c1f",
+                        "surface-container": "#1b2023",
+                        "surface-container-high": "#252b2e",
+                        "surface-container-highest": "#303639",
+                        "primary": "#44d8f1",
+                        "on-primary": "#00363d",
+                        "primary-container": "#004f58",
+                        "on-primary-container": "#a1efff",
+                        "error": "#ffb4ab",
+                        "on-error": "#690005",
+                        "background": "#0f1417",
+                        "on-background": "#e1e3e4",
+                        "outline": "#899294",
+                        "outline-variant": "#3f484a"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "2xl": "1rem",
+                        "3xl": "1.5rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "md": "16px",
+                        "sm": "12px",
+                        "xs": "4px",
+                        "base": "8px",
+                        "xl": "32px",
+                        "lg": "24px",
+                        "margin-desktop": "64px",
+                        "touch-target": "48px",
+                        "margin-mobile": "16px",
+                        "gutter": "16px"
+                    },
+                    "fontFamily": {
+                        "label-lg": ["Manrope"],
+                        "title-lg": ["Manrope"],
+                        "headline-lg-mobile": ["Manrope"],
+                        "body-lg": ["Manrope"],
+                        "display-lg": ["Manrope"],
+                        "headline-lg": ["Manrope"],
+                        "body-md": ["Manrope"]
+                    },
+                    "fontSize": {
+                        "label-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "0.1px", "fontWeight": "600"}],
+                        "title-lg": ["22px", {"lineHeight": "28px", "fontWeight": "500"}],
+                        "headline-lg-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "600"}],
+                        "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                        "display-lg": ["57px", {"lineHeight": "64px", "letterSpacing": "-0.25px", "fontWeight": "700"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "600"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+</head>
+<body class="bg-gradient-to-b from-[#2BBFD4] via-[#0E7C95] to-[#084B63] text-white min-h-screen flex flex-col items-center justify-between p-margin-mobile md:p-margin-desktop relative overflow-hidden">
+<!-- Background Animation -->
+<div class="absolute inset-0 z-0 pointer-events-none mix-blend-overlay opacity-60">
+{{DATA:ANIMATION:ANIMATION_127}}
+</div>
+<!-- Top Navigation Suppression: Not rendered for Transactional Screen -->
+<main class="w-full max-w-md flex-grow flex flex-col justify-center gap-xl animate-in fade-in duration-700 relative z-10 my-auto">
+<!-- Minimal Header with Logo -->
+<header class="flex flex-col items-center gap-md">
+<div class="w-20 h-20 mb-sm">
+<img alt="Matsya Sathi Logo" class="w-full h-full object-contain brightness-0 invert drop-shadow-lg" src="https://lh3.googleusercontent.com/aida/AP1WRLutqBS3dAM91TU__XOFrlrBk9UoRtCnWOscmH1f7jXtv2hntkyBOc0bnnqMfQCkuz8ugpmJQyqmwbaogdpdq9yMhs-CjV7hYp66QqU0V6-8YwHRCmaOMff_D_Uigv3WiPFJxUBn8XvG8iX1-HT6VqjOcn-0boFEnJKcbIIupESFu2w-NLsn2vMVl8PZqja1oDQJgEjBNPkaZ6efX02vm90kfnLQ7MnrL9WaFtclQWw4XOp7UHHEeqXtzURp-v9_DtrSpeuYEyXeJg"/>
+</div>
+<div class="text-center">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-white drop-shadow-md mb-xs">
+                    Welcome to Matsya Sathi
+                </h1>
+<p class="font-body-md text-body-md text-white/80 drop-shadow-sm">
+                    Enter your mobile number to get started
+                </p>
+</div>
+</header>
+<!-- Input Section -->
+<section class="glass-panel p-lg rounded-3xl flex flex-col gap-lg mt-md">
+<!-- Mobile Number Input Group -->
+<div class="relative group">
+<div class="flex items-center border border-white/20 rounded-xl focus-within:border-white/50 focus-within:bg-white/10 transition-all duration-300 bg-white/5 h-touch-target px-md shadow-inner">
+<!-- Country Code Selector (Static for MVP) -->
+<div class="flex items-center gap-xs pr-md border-r border-white/20 mr-md cursor-default">
+<span class="font-label-lg text-label-lg text-white">+91</span>
+<span class="material-symbols-outlined text-[20px] text-white/70">expand_more</span>
+</div>
+<!-- Main Input -->
+<input class="w-full bg-transparent border-none focus:ring-0 font-body-lg text-body-lg text-white placeholder-white/40" id="phone" maxlength="10" placeholder="Mobile number" type="tel"/>
+</div>
+<p class="hidden text-error font-label-lg text-label-lg mt-xs px-xs drop-shadow-sm" id="error-message">Please enter a valid 10-digit number</p>
+</div>
+<!-- Primary Action Button -->
+<button class="w-full h-touch-target glass-button text-white rounded-xl font-label-lg text-label-lg hover:bg-white/20 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all" disabled="" id="continue-btn">
+                Continue
+            </button>
+<!-- Verification Text -->
+<p class="text-center font-label-lg text-label-lg text-white/70 drop-shadow-sm">
+                We'll send an OTP for verification
+            </p>
+</section>
+</main>
+<!-- Footer Links -->
+<footer class="w-full max-w-md py-lg flex flex-col items-center gap-sm mt-auto relative z-10">
+<div class="flex items-center gap-lg drop-shadow-sm">
+<a class="font-label-lg text-label-lg text-white hover:text-primary transition-colors underline-offset-4 decoration-2" href="#">Terms of Service</a>
+<span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
+<a class="font-label-lg text-label-lg text-white hover:text-primary transition-colors underline-offset-4 decoration-2" href="#">Privacy Policy</a>
+</div>
+<p class="font-label-lg text-[12px] text-white/60 text-center drop-shadow-sm">
+            © 2024 Matsya Sathi. Empowering Indian Aquaculture.
+        </p>
+</footer>
+<!-- Interactive Layer -->
+<script>
+        const input = document.getElementById('phone');
+        const btn = document.getElementById('continue-btn');
+        const errorMsg = document.getElementById('error-message');
+
+        // Simple validation logic
+        input.addEventListener('input', (e) => {
+            const val = e.target.value.replace(/\D/g, '');
+            e.target.value = val;
+
+            if (val.length === 10) {
+                btn.removeAttribute('disabled');
+                errorMsg.classList.add('hidden');
+                input.parentElement.classList.remove('border-error');
+                input.parentElement.classList.add('border-white/50');
+            } else if (val.length > 0) {
+                btn.setAttribute('disabled', 'true');
+                if (val.length > 0 && val.length < 10) {
+                    // Optional: Show hint
+                }
+            }
+        });
+
+        btn.addEventListener('click', () => {
+            if (input.value.length !== 10) {
+                errorMsg.classList.remove('hidden');
+                input.parentElement.classList.add('border-error');
+                input.parentElement.classList.remove('border-white/50');
+                return;
+            }
+            
+            // Interaction feedback
+            btn.innerHTML = '<span class="flex items-center justify-center gap-md"><span class="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></span> Sending...</span>';
+            btn.classList.add('opacity-80');
+            
+            setTimeout(() => {
+                alert('OTP sent to +91 ' + input.value);
+                btn.innerHTML = 'Continue';
+                btn.classList.remove('opacity-80');
+            }, 1500);
+        });
+
+        // Keyboard accessibility
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                btn.click();
+            }
+        });
+    </script>
+</body></html>

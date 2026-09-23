@@ -1,0 +1,376 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Matsya Sathi - Splash Screen</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary-container": "#00a8b5",
+                        "on-tertiary-fixed-variant": "#004e5f",
+                        "on-primary-fixed": "#001f23",
+                        "on-secondary": "#ffffff",
+                        "primary": "#006971",
+                        "on-surface-variant": "#3d494a",
+                        "error-container": "#ffdad6",
+                        "tertiary": "#13677b",
+                        "on-secondary-fixed": "#00210c",
+                        "outline-variant": "#bcc9cb",
+                        "on-error-container": "#93000a",
+                        "surface": "#f5fafa",
+                        "on-background": "#171d1d",
+                        "on-tertiary-fixed": "#001f27",
+                        "surface-bright": "#f5fafa",
+                        "secondary-fixed": "#6bfe9c",
+                        "on-secondary-container": "#00743a",
+                        "inverse-primary": "#59d8e5",
+                        "surface-container-high": "#e4e9e9",
+                        "surface-tint": "#006971",
+                        "on-tertiary-container": "#003642",
+                        "surface-container": "#eaefef",
+                        "primary-fixed": "#87f3ff",
+                        "error": "#ba1a1a",
+                        "on-primary-container": "#00363b",
+                        "on-primary": "#ffffff",
+                        "secondary": "#006d37",
+                        "tertiary-fixed": "#b2ebff",
+                        "surface-dim": "#d6dbdb",
+                        "surface-container-low": "#eff5f5",
+                        "on-surface": "#171d1d",
+                        "secondary-fixed-dim": "#4ae183",
+                        "outline": "#6d797b",
+                        "surface-container-highest": "#dee3e3",
+                        "secondary-container": "#6bfe9c",
+                        "inverse-surface": "#2c3132",
+                        "background": "#f5fafa",
+                        "on-primary-fixed-variant": "#004f55",
+                        "tertiary-container": "#5ca2b8",
+                        "surface-container-lowest": "#ffffff",
+                        "tertiary-fixed-dim": "#8bd1e8",
+                        "on-error": "#ffffff",
+                        "surface-variant": "#dee3e3",
+                        "inverse-on-surface": "#edf2f2",
+                        "on-secondary-fixed-variant": "#005228",
+                        "on-tertiary": "#ffffff",
+                        "primary-fixed-dim": "#59d8e5"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    spacing: {
+                        "margin-mobile": "20px",
+                        "stack-md": "16px",
+                        "container-max": "1200px",
+                        "stack-lg": "32px",
+                        "stack-sm": "8px",
+                        "gutter-mobile": "16px"
+                    },
+                    fontFamily: {
+                        "label-sm": ["Plus Jakarta Sans"],
+                        "display-lg": ["Plus Jakarta Sans"],
+                        "headline-md": ["Plus Jakarta Sans"],
+                        "label-lg": ["Plus Jakarta Sans"],
+                        "body-lg": ["Plus Jakarta Sans"],
+                        "body-md": ["Plus Jakarta Sans"],
+                        "headline-lg-mobile": ["Plus Jakarta Sans"],
+                        "headline-lg": ["Plus Jakarta Sans"]
+                    },
+                    fontSize: {
+                        "label-sm": ["12px", { lineHeight: "16px", fontWeight: "500" }],
+                        "display-lg": ["40px", { lineHeight: "48px", letterSpacing: "-1px", fontWeight: "700" }],
+                        "headline-md": ["24px", { lineHeight: "32px", fontWeight: "600" }],
+                        "label-lg": ["14px", { lineHeight: "20px", letterSpacing: "0.1px", fontWeight: "600" }],
+                        "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
+                        "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+                        "headline-lg-mobile": ["28px", { lineHeight: "36px", fontWeight: "700" }],
+                        "headline-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.5px", fontWeight: "700" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #001f23; /* Fallback for shader */
+        }
+
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+
+        /* Logo Animation */
+        .logo-enter {
+            animation: slow-scale 8s ease-out forwards;
+        }
+
+        @keyframes slow-scale {
+            0% {
+                transform: scale(1);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1.05);
+                opacity: 1;
+            }
+        }
+
+        /* Circular Wave Loader */
+        .wave-loader {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .wave-circle {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid #59d8e5; /* inverse-primary */
+            opacity: 0;
+            animation: wave-animation 2.5s infinite cubic-bezier(0.36, 0.11, 0.89, 0.32);
+        }
+
+        .wave-circle:nth-child(1) { animation-delay: 0s; }
+        .wave-circle:nth-child(2) { animation-delay: 0.8s; }
+        .wave-circle:nth-child(3) { animation-delay: 1.6s; }
+
+        @keyframes wave-animation {
+            0% {
+                width: 0;
+                height: 0;
+                opacity: 0.8;
+                border-width: 4px;
+            }
+            100% {
+                width: 100%;
+                height: 100%;
+                opacity: 0;
+                border-width: 1px;
+            }
+        }
+
+        /* Bottom Wave CSS */
+        .bottom-wave-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            overflow: hidden;
+            line-height: 0;
+            transform: rotate(180deg);
+            z-index: 10;
+            opacity: 0.3;
+        }
+
+        .bottom-wave-container svg {
+            position: relative;
+            display: block;
+            width: calc(150% + 1.3px);
+            height: 120px;
+            animation: wave-slide 10s linear infinite alternate;
+        }
+
+        .bottom-wave-container .shape-fill {
+            fill: #59d8e5; /* inverse-primary */
+        }
+
+        @keyframes wave-slide {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-33%); }
+        }
+
+        /* Glassmorphism subtle overlay for content */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+        }
+        
+        .fade-in-up {
+            animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation-delay: 0.5s;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body class="relative h-screen w-full flex flex-col items-center justify-center text-on-primary">
+<!-- Deep Ocean Shader Background -->
+<!-- STITCH_SHADER_START:ANIMATION_127 class="absolute inset-0 w-full h-full z-0" -->
+<div class="absolute inset-0 w-full h-full z-0" style="display:block;">
+<canvas id="shader-canvas-ANIMATION_127" style="display:block;width:100%;height:100%" width="390" height="908"></canvas>
+<script>
+(function() {
+  const canvas = document.getElementById('shader-canvas-ANIMATION_127');
+
+  // Sync the WebGL drawing-buffer size with the CSS-driven layout size.
+  // This fires on initial layout and whenever the element is resized.
+  function syncSize() {
+    const w = canvas.clientWidth  || 1280;
+    const h = canvas.clientHeight || 720;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width  = w;
+      canvas.height = h;
+    }
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(syncSize).observe(canvas);
+  }
+  syncSize();
+
+  const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+  if (!gl) return;
+  const vs = `attribute vec2 a_position;
+varying vec2 v_texCoord;
+void main() {
+  v_texCoord = a_position * 0.5 + 0.5;
+  gl_Position = vec4(a_position, 0.0, 1.0);
+}`;
+  const fs = `precision highp float;
+varying vec2 v_texCoord;
+uniform float u_time;
+uniform vec2 u_resolution;
+
+void main() {
+    vec2 uv = v_texCoord;
+    
+    // Smooth ocean gradient: Deep Ocean Blue -> Aqua -> Soft Cyan
+    vec3 color1 = vec3(0.0, 0.2, 0.3); // Deep Ocean Blue
+    vec3 color2 = vec3(0.0, 0.7, 0.8); // Aqua
+    vec3 color3 = vec3(0.6, 0.9, 0.9); // Soft Cyan
+    
+    vec3 background = mix(color1, color2, uv.y + 0.2 * sin(uv.x * 3.0 + u_time * 0.5));
+    background = mix(background, color3, pow(uv.y, 2.0) * 0.5);
+
+    // Subtle ripple effect
+    float ripple = sin(length(uv - 0.5) * 20.0 - u_time * 2.0) * 0.02;
+    background += ripple * color2;
+
+    // Soft floating particles/bubbles
+    float bubbles = 0.0;
+    for(int i = 0; i < 8; i++) {
+        float fi = float(i);
+        vec2 pos = vec2(
+            fract(sin(fi * 412.1) * 1000.0), 
+            fract(u_time * (0.05 + 0.05 * fract(fi * 51.2)) + fi * 0.3)
+        );
+        float size = 0.002 + 0.005 * fract(fi * 123.4);
+        float dist = length(uv - pos);
+        bubbles += smoothstep(size, 0.0, dist) * 0.3;
+    }
+    background += bubbles * color3;
+
+    gl_FragColor = vec4(background, 1.0);
+}`;
+  function cs(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, cs(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, cs(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const pos = gl.getAttribLocation(prog, 'a_position');
+  gl.enableVertexAttribArray(pos);
+  gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+  const uTime = gl.getUniformLocation(prog, 'u_time');
+  const uRes = gl.getUniformLocation(prog, 'u_resolution');
+  const uMouse = gl.getUniformLocation(prog, 'u_mouse');
+
+  // u_mouse is in pixel coordinates matching u_resolution (ShaderToy convention).
+  // Shaders that need normalized coords should use: u_mouse / u_resolution.
+  let mouse = { x: canvas.width / 2, y: canvas.height / 2 };
+  window.addEventListener('mousemove', (event) => {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width && rect.height) {
+      const nx = (event.clientX - rect.left) / rect.width;
+      const ny = 1.0 - (event.clientY - rect.top) / rect.height;
+      mouse.x = nx * canvas.width;
+      mouse.y = ny * canvas.height;
+    }
+  });
+
+  function render(t) {
+    if (typeof ResizeObserver === 'undefined') syncSize();
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    if (uTime) gl.uniform1f(uTime, t * 0.001);
+    if (uRes) gl.uniform2f(uRes, canvas.width, canvas.height);
+    if (uMouse) gl.uniform2f(uMouse, mouse.x, mouse.y);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    requestAnimationFrame(render);
+  }
+  render(0);
+})();
+</script>
+</div>
+<!-- STITCH_SHADER_END:ANIMATION_127 -->
+<!-- Content Container -->
+<main class="relative z-20 flex flex-col items-center justify-center w-full h-full px-margin-mobile">
+<!-- Logo -->
+<div class="logo-enter mb-stack-lg flex flex-col items-center">
+<!-- Replacing with provided image, though splash screens usually have stylized logos.
+                 Adding a subtle glass effect behind it to ensure it pops against the animated bg -->
+<div class="glass-panel p-6 mb-6 shadow-2xl relative overflow-hidden rounded-[32px]">
+<div class="absolute inset-0 bg-gradient-to-tr from-primary/20 to-inverse-primary/10 mix-blend-overlay"></div>
+<img alt="Matsya Sathi Logo" class="w-40 h-40 object-contain drop-shadow-lg relative z-10" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC6rfzuiCo3Q-hvFQYqd08kzT8i1ZYCHAWSZyqjnTq8CLiAtyMaqZJHwFwUhr6ZHOeDfCd7zxoxiTfyrbOri_GQq6LYNyCBP0To-_kq28QFQhw7NHJ3ymsrAcMZ15vwEngXSF9WDxPpgGfUdVgCwrHUt8rskJlIlPkt7FYnDtUWuj-jvn7iGJfnCWPGxoNeX8hbPF3V5fmK5aFTwLwCtmF3QG41KigEU8kF1yzFbdeCoeK1pXtc44Sioh3FbPKw44eX">
+</div>
+<h1 class="font-display-lg text-on-primary tracking-tight text-center drop-shadow-md">Matsya Sathi</h1>
+</div>
+<!-- Custom Wave Loader & Tagline -->
+<div class="fade-in-up flex flex-col items-center mt-stack-md">
+<div class="wave-loader mb-stack-md">
+<div class="wave-circle"></div>
+<div class="wave-circle"></div>
+<div class="wave-circle"></div>
+</div>
+<p class="font-label-lg text-inverse-primary tracking-widest uppercase opacity-80 mt-4 text-center">
+                Powered by Aqua Doctor Solutions
+            </p>
+</div>
+</main>
+<!-- CSS Animated Bottom Wave -->
+<div class="bottom-wave-container">
+<svg data-name="Layer 1" preserveAspectRatio="none" viewBox="0 0 1200 120" xmlns="http://www.w3.org/2000/svg">
+<path class="shape-fill" d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z"></path>
+</svg>
+</div>
+<!-- Secondary overlapping wave for depth -->
+<div class="bottom-wave-container" style="opacity: 0.15; z-index: 9; transform: rotate(180deg) scaleY(1.2);">
+<svg data-name="Layer 2" preserveAspectRatio="none" style="animation-direction: alternate-reverse; animation-duration: 14s;" viewBox="0 0 1200 120" xmlns="http://www.w3.org/2000/svg">
+<path d="M985.66,92.83C906.67,72,823.78,31,743.84,14.19c-82.26-17.34-168.06-16.33-250.45.39-57.84,11.73-114,31.07-172,41.86A600.21,600.21,0,0,1,0,27.35V120H1200V95.8C1132.19,118.92,1055.71,111.31,985.66,92.83Z" fill="#87f3ff"></path>
+</svg>
+</div>
+</body></html>

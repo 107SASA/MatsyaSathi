@@ -1,0 +1,290 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Consultation Preview - Matsya Sathi</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        
+        /* Premium Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Underwater Effects */
+        .bubbles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .bubble {
+            position: absolute;
+            bottom: -20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            animation: rise 8s infinite ease-in;
+        }
+        @keyframes rise {
+            0% {
+                bottom: -20px;
+                transform: translateX(0);
+                opacity: 0;
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                bottom: 100%;
+                transform: translateX(-20px);
+                opacity: 0;
+            }
+        }
+        .light-rays {
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 180deg at 50% 50%, rgba(255,255,255,0) 0deg, rgba(255,255,255,0.1) 45deg, rgba(255,255,255,0) 90deg);
+            animation: rotate-rays 30s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+            mix-blend-mode: overlay;
+        }
+        @keyframes rotate-rays {
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary-fixed": "#a3f69c",
+                        "secondary-container": "#62b4fe",
+                        "inverse-surface": "#2a3233",
+                        "surface-dim": "#d4dbdd",
+                        "outline-variant": "#bbc9cc",
+                        "on-primary-fixed-variant": "#004e59",
+                        "on-surface-variant": "#3c494c",
+                        "error": "#ba1a1a",
+                        "on-surface": "#161d1e",
+                        "on-tertiary-container": "#004b0f",
+                        "background": "#f4fbfd",
+                        "on-secondary-fixed-variant": "#004a78",
+                        "primary": "#006876",
+                        "surface-variant": "#dde4e6",
+                        "surface-container": "#e8eff1",
+                        "secondary": "#00629e",
+                        "tertiary-container": "#6dbd69",
+                        "secondary-fixed": "#cfe5ff",
+                        "outline": "#6c797c",
+                        "on-tertiary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "on-tertiary-fixed": "#002204",
+                        "tertiary": "#1b6d24",
+                        "on-error-container": "#93000a",
+                        "surface-container-high": "#e2e9eb",
+                        "inverse-on-surface": "#ebf2f4",
+                        "on-secondary": "#ffffff",
+                        "surface-tint": "#006876",
+                        "primary-container": "#00bcd4",
+                        "on-secondary-fixed": "#001d34",
+                        "on-tertiary-fixed-variant": "#005312",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-highest": "#dde4e6",
+                        "tertiary-fixed-dim": "#88d982",
+                        "surface": "#f4fbfd",
+                        "error-container": "#ffdad6",
+                        "primary-fixed-dim": "#44d8f1",
+                        "inverse-primary": "#44d8f1",
+                        "on-primary": "#ffffff",
+                        "secondary-fixed-dim": "#99cbff",
+                        "on-background": "#161d1e",
+                        "surface-container-low": "#eef5f7",
+                        "primary-fixed": "#a1efff",
+                        "on-primary-fixed": "#001f25",
+                        "on-secondary-container": "#004470",
+                        "on-primary-container": "#004650",
+                        "surface-bright": "#f4fbfd"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "xs": "4px",
+                        "md": "16px",
+                        "touch-target": "48px",
+                        "margin-desktop": "64px",
+                        "base": "8px",
+                        "gutter": "16px",
+                        "xl": "32px",
+                        "margin-mobile": "16px",
+                        "lg": "24px",
+                        "sm": "12px"
+                    },
+                    "fontFamily": {
+                        "headline-lg": ["Plus Jakarta Sans"],
+                        "body-md": ["Inter"],
+                        "title-lg": ["Plus Jakarta Sans"],
+                        "headline-lg-mobile": ["Plus Jakarta Sans"],
+                        "body-lg": ["Inter"],
+                        "label-lg": ["Inter"],
+                        "display-lg": ["Plus Jakarta Sans"]
+                    },
+                    "fontSize": {
+                        "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "600"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "title-lg": ["22px", {"lineHeight": "28px", "fontWeight": "500"}],
+                        "headline-lg-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "600"}],
+                        "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                        "label-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "0.1px", "fontWeight": "600"}],
+                        "display-lg": ["57px", {"lineHeight": "64px", "letterSpacing": "-0.25px", "fontWeight": "700"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-[#2BBFD4] via-[#0E7C95] to-[#084B63] text-white font-body-md min-h-screen relative overflow-x-hidden">
+<!-- Underwater Effects -->
+<div class="light-rays"></div>
+<div class="bubbles">
+<div class="bubble" style="left: 10%; width: 10px; height: 10px; animation-duration: 6s; animation-delay: 1s;"></div>
+<div class="bubble" style="left: 30%; width: 15px; height: 15px; animation-duration: 8s; animation-delay: 3s;"></div>
+<div class="bubble" style="left: 60%; width: 8px; height: 8px; animation-duration: 5s; animation-delay: 0s;"></div>
+<div class="bubble" style="left: 80%; width: 12px; height: 12px; animation-duration: 7s; animation-delay: 2s;"></div>
+</div>
+<!-- Top App Bar (Shared Component) -->
+<header class="w-full top-0 sticky z-50 bg-transparent flex items-center justify-between px-margin-mobile h-touch-target">
+<div class="flex items-center gap-md">
+<button class="material-symbols-outlined text-white hover:bg-white/10 p-xs rounded-full transition-colors active:scale-95 backdrop-blur-sm">arrow_back</button>
+<div class="flex items-center gap-2">
+<img alt="Matsya Sathi Logo" class="h-8 w-auto object-contain drop-shadow-md" src="https://lh3.googleusercontent.com/aida/AP1WRLutqBS3dAM91TU__XOFrlrBk9UoRtCnWOscmH1f7jXtv2hntkyBOc0bnnqMfQCkuz8ugpmJQyqmwbaogdpdq9yMhs-CjV7hYp66QqU0V6-8YwHRCmaOMff_D_Uigv3WiPFJxUBn8XvG8iX1-HT6VqjOcn-0boFEnJKcbIIupESFu2w-NLsn2vMVl8PZqja1oDQJgEjBNPkaZ6efX02vm90kfnLQ7MnrL9WaFtclQWw4XOp7UHHEeqXtzURp-v9_DtrSpeuYEyXeJg">
+<span class="font-headline-lg-mobile text-white text-lg drop-shadow-md tracking-tight">Matsya Sathi</span>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<button class="w-10 h-10 flex items-center justify-center text-white hover:bg-white/10 rounded-full transition-colors active:scale-95 duration-150 backdrop-blur-sm">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+</div></header>
+<main class="max-w-xl mx-auto px-margin-mobile pt-lg pb-32 relative z-10">
+<!-- Header Text -->
+<div class="mb-xl text-center text-shadow-sm">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-white mb-xs drop-shadow-md">Almost there!</h2>
+<p class="text-white/80 font-body-md drop-shadow">Review your details before we connect you with the specialist on WhatsApp.</p>
+</div>
+<div class="space-y-lg">
+<!-- Doctor Card -->
+<div class="glass-panel rounded-[24px] p-lg flex items-center gap-lg">
+<div class="relative">
+<div class="w-20 h-20 rounded-2xl overflow-hidden border-2 border-white/30 shadow-inner p-1 bg-white/10 flex-none">
+<img class="w-full h-full object-cover rounded-xl" data-alt="A professional headshot of a female aquaculture expert in her late 30s, wearing a clean white lab coat with a stethoscope around her neck. She has a confident and friendly expression. The background is a clean, minimalist laboratory setting with subtle blue and green tones. The lighting is crisp and bright, conveying medical authority and premium care." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAbW8ISR4AFUxVXt3rkhY3XCeYQ8LFjj38OFkZwEzE0D5BhBkefGYUBsCbwlKMv979qYvjqiNhy7rzvCeA8nG7_pRAbpwVEibrFiocViv4AbTMC3wd7hdOZTgGc-dcQ0lryplIbZo4waXddUI-_pF-APB1PncSj9E9TO5qNeDfmDXJIl3gs0X94nuBbpTJuioEFUEFnleFan5duBMNTbhXrbAY9aTfc29_mK1JtHP4_8B471JW50dE">
+</div>
+<div class="absolute -bottom-1 -right-1 bg-green-500 text-white p-1 rounded-full border-2 border-white/50 backdrop-blur-sm">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+</div>
+<div class="flex-1">
+<span class="text-xs font-bold text-green-300 bg-green-500/20 border border-green-400/30 px-sm py-1 rounded-full backdrop-blur-sm">Available Now</span>
+<h3 class="font-title-lg text-title-lg text-white mt-xs">Dr. Ananya Roy</h3>
+<p class="text-white/70 font-body-md text-sm italic">Aquatic Pathologist • 12 yrs exp.</p>
+<div class="flex items-center gap-xs mt-xs text-yellow-300">
+<span class="material-symbols-outlined text-[18px] drop-shadow-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-lg text-white/90">4.9 (120+ reviews)</span>
+</div>
+</div>
+</div>
+<!-- Farmer & Fish Details (Bento-style items) -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
+<div class="glass-panel rounded-[24px] p-lg">
+<div class="flex items-center gap-sm mb-sm text-blue-300">
+<span class="material-symbols-outlined drop-shadow-sm">person</span>
+<span class="font-label-lg uppercase tracking-wider opacity-90">Farmer Identity</span>
+</div>
+<p class="text-white font-title-lg drop-shadow-sm">Suresh Mukhopadhyay</p>
+<p class="text-white/70 font-body-md mt-1">Sundarbans, West Bengal</p>
+</div>
+<div class="glass-panel rounded-[24px] p-lg">
+<div class="flex items-center gap-sm mb-sm text-green-300">
+<span class="material-symbols-outlined drop-shadow-sm">set_meal</span>
+<span class="font-label-lg uppercase tracking-wider opacity-90">Species Profile</span>
+</div>
+<p class="text-white font-title-lg drop-shadow-sm">Tiger Prawn (P. monodon)</p>
+<p class="text-white/70 font-body-md mt-1">Pond ID: WB-302 (North)</p>
+</div>
+</div>
+<!-- Message Preview -->
+<div class="relative overflow-hidden">
+<div class="glass-panel !bg-[#E7FFDB]/10 !border-[#A1C98B]/30 rounded-[24px] p-lg">
+<div class="flex items-center justify-between mb-md">
+<div class="flex items-center gap-sm text-green-300">
+<span class="material-symbols-outlined drop-shadow-sm">chat_bubble</span>
+<span class="font-label-lg opacity-90">Preview Message</span>
+</div>
+<span class="text-[10px] text-white/60">10:45 AM</span>
+</div>
+<div class="space-y-sm text-white/90 font-body-md leading-relaxed drop-shadow-sm">
+<p class="">Hello Dr. Roy, I am <strong class="text-white">Suresh Mukhopadhyay</strong> from <strong class="text-white">Sundarbans</strong>.</p>
+<p class="">I am seeking a consultation for my <strong class="text-white">Tiger Prawn</strong> pond (ID: WB-302). I have noticed some lethargy and shell discoloration in the last 48 hours.</p>
+<p class="">Looking forward to your guidance via Matsya Sathi. 🙏</p>
+</div>
+<!-- Bubble Tail -->
+<div class="absolute top-1/2 -right-1 w-4 h-4 bg-white/10 backdrop-blur-md rotate-45 transform -translate-y-1/2 border-r border-t border-white/20"></div>
+</div>
+</div>
+<!-- Trust Indicators -->
+<div class="flex items-start gap-md p-md glass-panel !bg-black/10 rounded-xl">
+<span class="material-symbols-outlined text-blue-300 drop-shadow-sm">security</span>
+<p class="text-sm font-medium text-white/80">Your data is encrypted. We only share the details shown above to ensure the best medical advice for your livestock.</p>
+</div>
+</div>
+</main>
+<!-- Fixed Action Footer -->
+<div class="fixed bottom-0 left-0 w-full glass-panel !bg-[#084B63]/80 border-t border-white/10 z-40 p-md rounded-t-3xl pb-safe">
+<div class="max-w-xl mx-auto">
+<button class="w-full h-touch-target bg-gradient-to-r from-[#25D366] to-[#20bd5a] hover:from-[#20bd5a] hover:to-[#1da851] text-white rounded-full flex items-center justify-center gap-md font-label-lg shadow-[0_4px_15px_rgba(37,211,102,0.4)] active:scale-95 transition-all">
+<svg class="w-6 h-6 fill-current drop-shadow-sm" viewBox="0 0 24 24">
+<path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"></path>
+</svg>
+                Continue to WhatsApp
+            </button>
+</div>
+</div>
+<script>
+        // Subtle interaction for the "Continue" button
+        const mainBtn = document.querySelector('button.bg-gradient-to-r');
+        mainBtn.addEventListener('mouseenter', () => {
+            mainBtn.style.transform = 'translateY(-2px)';
+        });
+        mainBtn.addEventListener('mouseleave', () => {
+            mainBtn.style.transform = 'translateY(0)';
+        });
+    </script>
+
+
+</body></html>

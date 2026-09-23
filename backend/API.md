@@ -1,0 +1,91 @@
+# Matsya Sathi — API reference
+
+Base URL `http://localhost:4000`. Errors are always `{ error: { message, requestId } }`;
+list responses are `{ items, page, pageSize, total, totalPages }`. `requireAdmin` = `SUPER_ADMIN`
++ `SUPPORT_STAFF`.
+
+## Auth — `/auth`
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| POST | `/auth/otp/request` | — | farmer OTP request |
+| POST | `/auth/otp/verify` | — | farmer OTP verify → token pair |
+| POST | `/auth/admin/login` | — | `{ email, password }` → `{ accessToken, refreshToken, admin }` |
+| POST | `/auth/token/refresh` | — | `{ refreshToken }` → new pair |
+| GET | `/auth/me` | any token | `{ user: { id, role, email? } }` |
+
+## Farmers — `/farmers`
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| GET/POST/PATCH | `/farmers/me` | FARMER | self-service profile |
+| GET | `/farmers` | admin | `q, state, district, blocked, page, pageSize` |
+| GET | `/farmers/:id` | admin | includes `_count.enquiries` |
+| PATCH | `/farmers/:id/block` | admin | `{ blocked: boolean }` |
+
+## Doctors — `/doctors`
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| GET | `/doctors` | public | `q, category, status?, page, pageSize`. `status` = `active` (default) \| `inactive` \| `all` — admin-only knob; public callers omit it and get active doctors only. |
+| GET | `/doctors/:id` | public | active doctors only |
+| POST | `/doctors` | admin | `name, qualification, registrationNumber, experienceYears, about?, photoUrl?, languages?, categoryIds?` |
+| PATCH | `/doctors/:id` | admin | partial; `categoryIds` replaces the set |
+| PATCH | `/doctors/:id/{activate,deactivate}` | admin | toggle `isActive` |
+
+## Categories — `/categories`
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| GET | `/categories` | public | `q, page, pageSize`; each item carries `doctorCount` + `tutorialCount` |
+| GET | `/categories/:id` | public | |
+| POST | `/categories` | admin | `{ name, slug? }` (slug auto-derived) |
+| PATCH | `/categories/:id` | admin | partial |
+| DELETE | `/categories/:id` | admin | 409 while referenced by doctors/tutorials/enquiries |
+
+## Enquiries — `/enquiries`
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| POST | `/enquiries` | FARMER | log a WhatsApp enquiry (farmer from JWT) |
+| GET | `/enquiries` | admin | `doctorId, farmerId, categoryId, from, to, page, pageSize`; items include farmer/doctor/category |
+
+## Tutorials — `/tutorials`
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| GET | `/tutorials` | public | `q, category, page, pageSize` |
+| GET | `/tutorials/:id` | public | |
+| POST | `/tutorials` | admin | `{ title, categoryId, youtubeUrl?, pdfUrl?, resources?: [{ title?, youtubeUrl?, pdfUrl? }] }` — at least one URL or `resources` item |
+| PATCH | `/tutorials/:id` | admin | partial |
+| DELETE | `/tutorials/:id` | admin | |
+
+## Notifications — `/notifications` *(Stage 8; farmer feed + geo-targeting — Stage 12)*
+Admin routes `requireAdmin`; `/mine*` routes are `FARMER`-only.
+
+**Delivery is in-app only** — the farmer app polls `GET /notifications/mine` on foreground
+and shows an unread badge. A disabled FCM (free Spark plan) hook lives in
+`notifications.push.js` for later. No external push dependency, no cost.
+
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| GET | `/notifications` | admin | `q, audience (ALL\|FARMERS\|DOCTORS — filter only), status (sent\|draft), page, pageSize`; items carry `state, district, sentCount` |
+| POST | `/notifications` | admin | `{ title, body, audience?: "FARMERS", state?, district?, send? }` — farmers only (all, or segmented by state/district). `send` (default `true`) stamps `sentAt` + snapshots `sentCount`; `district` requires `state` |
+| PATCH | `/notifications/:id` | admin | edit a draft (`state`/`district` accept `null` to clear); 409 once sent |
+| POST | `/notifications/:id/send` | admin | broadcast a draft; 409 once sent |
+| DELETE | `/notifications/:id` | admin | 204 |
+| GET | `/notifications/mine` | FARMER | `page, pageSize` → `{ items:[{ id,title,body,audience,state,district,sentAt,createdAt,readAt }], page, pageSize, total, totalPages, unreadCount }`. Feed = broadcast, not older than the account, audience `ALL`/`FARMERS`, matching the farmer's state/district when geo-targeted. |
+| POST | `/notifications/mine/read` | FARMER | `{ ids?: string[] }` — omit `ids` to mark the whole feed read → `{ unreadCount }` |
+
+## Admin users — `/admin-users` *(new — Stage 8)*
+All routes `requireRole(SUPER_ADMIN)`. Responses never include `passwordHash`.
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/admin-users` | `q, role, page, pageSize` |
+| POST | `/admin-users` | `{ email, password (≥12), role? }`; 409 on duplicate email |
+| PATCH | `/admin-users/:id` | `{ role?, password? }`; 409 when demoting the last super admin |
+| DELETE | `/admin-users/:id` | 403 for self, 409 for the last super admin, else 204 |
+
+## Reports — `/reports` *(new — Stage 8)*
+All routes `requireAdmin`.
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/reports/overview` | `{ farmers:{total,blocked,newLast30d}, doctors:{total,active}, categories:{total}, enquiries:{total,last30d}, tutorials:{total}, notifications:{sent} }` |
+| GET | `/reports/enquiries-by-category` | `from?, to?` → `[{ categoryId, name, slug, count }]` |
+| GET | `/reports/enquiries-trend` | `days? (default 30)` → `[{ date:'YYYY-MM-DD', count }]` |
+| GET | `/reports/farmers-trend` | `months? (default 6)` → `[{ month:'YYYY-MM', count }]` |
+| GET | `/reports/top-doctors` | `limit? (default 10)` → `[{ id, name, qualification, rating, isActive, enquiryCount, categories:[name] }]` |

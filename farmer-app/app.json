@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "Matsya Sathi",
+    "slug": "farmer-app",
+    "scheme": "matsyasathi",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "primaryColor": "#006971",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "in.matsyasathi.farmer",
+      "infoPlist": {
+        "LSApplicationQueriesSchemes": ["whatsapp"],
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
+      }
+    },
+    "android": {
+      "package": "in.matsyasathi.farmer",
+      "usesCleartextTraffic": true,
+      "adaptiveIcon": {
+        "backgroundColor": "#2BBFD4",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#2BBFD4",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180
+        }
+      ],
+      "expo-web-browser"
+    ],
+    "extra": {
+      "//": "Official Matsya Sathi WhatsApp number, E.164 digits only (country code + number, no +). Placeholder until the real business line is provisioned; override per-build with EXPO_PUBLIC_SUPPORT_WHATSAPP.",
+      "supportWhatsApp": "910000000000"
+    }
+  }
+}

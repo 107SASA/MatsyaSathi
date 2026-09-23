@@ -1,0 +1,256 @@
+<!DOCTYPE html><html class="dark" lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Verify Number - Matsya Sathi</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind Configuration -->
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+              "surface": "#0f1417",
+              "surface-dim": "#0f1417",
+              "surface-bright": "#353a3d",
+              "surface-container-lowest": "#0a0f12",
+              "surface-container-low": "#171c1f",
+              "primary": "#82d3e0",
+              "secondary": "#00bcd4",
+              "primary-container": "#004e59",
+              "on-primary-container": "#a1efff"
+            },
+            "fontFamily": {
+                    "label-lg": ["Inter"],
+                    "title-lg": ["Plus Jakarta Sans"],
+                    "headline-lg-mobile": ["Plus Jakarta Sans"],
+                    "body-lg": ["Inter"],
+                    "display-lg": ["Plus Jakarta Sans"],
+                    "headline-lg": ["Plus Jakarta Sans"],
+                    "body-md": ["Inter"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .otp-input:focus {
+            border-color: #82d3e0;
+            box-shadow: 0 0 0 2px rgba(130, 211, 224, 0.3);
+        }
+        .appearance-none::-webkit-inner-spin-button,
+        .appearance-none::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        /* Premium Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+        }
+        
+        .glass-button {
+            background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.05) 100%);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Underwater Effects */
+        .bubbles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .bubble {
+            position: absolute;
+            bottom: -20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            animation: rise 8s infinite ease-in;
+        }
+        @keyframes rise {
+            0% {
+                bottom: -20px;
+                transform: translateX(0);
+                opacity: 0;
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                bottom: 100%;
+                transform: translateX(-20px);
+                opacity: 0;
+            }
+        }
+        .light-rays {
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 180deg at 50% 50%, rgba(255,255,255,0) 0deg, rgba(255,255,255,0.1) 45deg, rgba(255,255,255,0) 90deg);
+            animation: rotate-rays 30s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+            mix-blend-mode: overlay;
+        }
+        @keyframes rotate-rays {
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-[#2BBFD4] via-[#0E7C95] to-[#084B63] text-white font-body-md min-h-screen flex flex-col relative overflow-x-hidden">
+<!-- Underwater Effects -->
+<div class="light-rays"></div>
+<div class="bubbles">
+<div class="bubble" style="left: 10%; width: 10px; height: 10px; animation-duration: 6s; animation-delay: 1s;"></div>
+<div class="bubble" style="left: 30%; width: 15px; height: 15px; animation-duration: 8s; animation-delay: 3s;"></div>
+<div class="bubble" style="left: 60%; width: 8px; height: 8px; animation-duration: 5s; animation-delay: 0s;"></div>
+<div class="bubble" style="left: 80%; width: 12px; height: 12px; animation-duration: 7s; animation-delay: 2s;"></div>
+</div>
+<!-- Top App Bar -->
+<header class="w-full top-0 sticky z-50 flex items-center justify-between px-4 h-12 bg-transparent">
+<button class="w-12 h-12 flex items-center justify-center text-white hover:bg-white/10 rounded-full transition-colors active:scale-95 duration-150 backdrop-blur-sm" onclick="history.back()">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<div class="flex items-center justify-center flex-grow">
+<img alt="Matsya Sathi Logo" class="h-8 w-auto object-contain brightness-0 invert drop-shadow-md mr-2" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD2tAgEtV90_vrKP3kd5gtn9x5aCplwUDAmBRvlEcY75VDaMJtafuHW7KI54nATkNEeGhPsQGwJ6z8tvowKugp4lcyNJ-lbqxviyVXRx67HZgMoX356sChlnGhD2QxgC2B1L_yymqsXvbJ4C1NCWxQ_G0sLcIC3C6J7fFO188i31Fpwr10zq2C1bzdAzvRx1wRC22VOvk8CdqDUZ_W6ctBsrjBfRjio_bc4epatY9eDGtySjChieKSZKXPmS-CcN6l71wCRJAhchSZ_Og">
+
+</div>
+<div class="w-12"></div> <!-- Spacer for symmetry -->
+</header>
+<main class="flex-grow flex flex-col items-center justify-center pt-8 px-4 max-w-lg mx-auto w-full relative z-10">
+<!-- Content inside Glass Panel -->
+<div class="glass-panel w-full p-8 rounded-3xl flex flex-col items-center">
+<!-- Visual Accent / Illustration Placeholder -->
+<div class="mb-8 relative w-32 h-32 flex items-center justify-center">
+<div class="absolute inset-0 bg-primary/20 opacity-30 rounded-full animate-pulse"></div>
+<div class="relative bg-white/10 shadow-lg rounded-full w-24 h-24 flex items-center justify-center border border-white/20">
+<span class="material-symbols-outlined text-primary text-[48px]" style="font-variation-settings: 'FILL' 1;">
+                        verified_user
+                    </span>
+</div>
+</div>
+<!-- Content -->
+<div class="text-center mb-8">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile mb-2 text-white drop-shadow-md">Verify Number</h2>
+<p class="font-body-md text-white/80 drop-shadow">We have sent a 6-digit code to <span class="font-bold text-white">+91 XXXXX XXXXX</span></p>
+</div>
+<!-- OTP Input Section -->
+<form class="w-full" id="otp-form">
+<div class="flex justify-between gap-2 mb-8" id="otp-inputs">
+<input autofocus="" class="otp-input w-full h-14 text-center text-xl font-title-lg bg-white/10 border border-white/30 text-white rounded-xl appearance-none focus:outline-none transition-all placeholder-white/30" maxlength="1" type="number">
+<input class="otp-input w-full h-14 text-center text-xl font-title-lg bg-white/10 border border-white/30 text-white rounded-xl appearance-none focus:outline-none transition-all placeholder-white/30" maxlength="1" type="number">
+<input class="otp-input w-full h-14 text-center text-xl font-title-lg bg-white/10 border border-white/30 text-white rounded-xl appearance-none focus:outline-none transition-all placeholder-white/30" maxlength="1" type="number">
+<input class="otp-input w-full h-14 text-center text-xl font-title-lg bg-white/10 border border-white/30 text-white rounded-xl appearance-none focus:outline-none transition-all placeholder-white/30" maxlength="1" type="number">
+<input class="otp-input w-full h-14 text-center text-xl font-title-lg bg-white/10 border border-white/30 text-white rounded-xl appearance-none focus:outline-none transition-all placeholder-white/30" maxlength="1" type="number">
+<input class="otp-input w-full h-14 text-center text-xl font-title-lg bg-white/10 border border-white/30 text-white rounded-xl appearance-none focus:outline-none transition-all placeholder-white/30" maxlength="1" type="number">
+</div>
+<!-- Resend Logic -->
+<div class="text-center mb-8">
+<p class="font-label-lg text-sm text-white/80 hidden" id="timer-text">
+                        Resend code in <span class="text-primary font-bold drop-shadow-sm" id="timer">00:00</span>
+</p>
+<button class="font-label-lg text-sm transition-colors duration-300 text-white/90" id="resend-btn" type="button">
+                        Didn't receive the code? <span class="text-primary font-bold hover:underline cursor-pointer drop-shadow-sm">Resend OTP</span>
+</button>
+</div>
+<!-- Primary Action -->
+<button class="w-full h-12 bg-primary text-surface-container-lowest font-bold text-base rounded-full shadow-lg hover:bg-white active:scale-95 transition-all duration-150 flex items-center justify-center gap-2" type="submit">
+                    Verify &amp; Continue
+                    <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</form>
+</div>
+<!-- Informational Footer -->
+<p class="mt-8 text-center font-body-md text-white/60 text-sm max-w-xs drop-shadow-sm">
+            By continuing, you agree to our terms of service and privacy policy.
+        </p>
+</main>
+<!-- Bottom Padding for mobile safe area -->
+<div class="h-8"></div>
+<script>
+        // OTP Auto-focus Logic
+        const inputs = document.querySelectorAll('.otp-input');
+        
+        inputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                if (e.target.value.length > 1) {
+                    e.target.value = e.target.value.slice(0, 1);
+                }
+                if (e.target.value.length === 1 && index < inputs.length - 1) {
+                    inputs[index + 1].focus();
+                }
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !e.target.value && index > 0) {
+                    inputs[index - 1].focus();
+                }
+            });
+        });
+
+        // Countdown Timer Logic
+        let timeLeft = 14;
+        const timerSpan = document.getElementById('timer');
+        const timerText = document.getElementById('timer-text');
+        const resendBtn = document.getElementById('resend-btn');
+
+        const countdown = setInterval(() => {
+            timeLeft--;
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerSpan.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+            if (timeLeft <= 0) {
+                clearInterval(countdown);
+                timerText.classList.add('hidden');
+                resendBtn.classList.remove('hidden');
+                resendBtn.disabled = false;
+                resendBtn.classList.remove('text-white/50', 'cursor-not-allowed');
+                resendBtn.classList.add('text-white/90');
+            }
+        }, 1000);
+
+        // Form Submission
+        document.getElementById('otp-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const otpValue = Array.from(inputs).map(i => i.value).join('');
+            if (otpValue.length === 6) {
+                console.log('Verifying OTP:', otpValue);
+                // Placeholder for verification animation/logic
+                const btn = e.target.querySelector('button[type="submit"]');
+                btn.innerHTML = '<span class="material-symbols-outlined animate-spin">progress_activity</span> Verifying...';
+                btn.disabled = true;
+                setTimeout(() => {
+                    alert('Phone number verified successfully!');
+                    btn.innerHTML = 'Verify & Continue <span class="material-symbols-outlined text-[20px]">arrow_forward</span>';
+                    btn.disabled = false;
+                }, 2000);
+            } else {
+                alert('Please enter a valid 6-digit OTP');
+            }
+        });
+    </script>
+
+
+</body></html>

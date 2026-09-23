@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Original BottomNav `.nav-glass`:
+ * glass-panel (frosted white wash + backdrop blur + translucent border)
+ * plus the teal overlay used on the wide, rounded-top dock.
+ * Backdrop blur in RN is applied via BlurView on the navbar; this class
+ * keeps the matching shape, tint, and edge highlight.
+ */
+@layer components {
+  .nav-glass {
+    width: 100%;
+    border-top-left-radius: 24px;
+    border-top-right-radius: 24px;
+    border-top-width: 1px;
+    border-color: rgba(68, 216, 241, 0.28);
+    background-color: rgba(8, 75, 99, 0.55);
+    overflow: hidden;
+  }
+}

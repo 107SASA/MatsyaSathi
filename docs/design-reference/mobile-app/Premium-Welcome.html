@@ -1,0 +1,150 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Matsya Sathi - Welcome</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Config -->
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "error": "#ba1a1a",
+                        "on-tertiary-fixed-variant": "#004e5f",
+                        "secondary": "#006d37",
+                        "on-primary-container": "#00363b",
+                        "on-primary-fixed-variant": "#004f55",
+                        "on-secondary-container": "#00743a",
+                        "surface": "#f5fafa",
+                        "on-secondary-fixed-variant": "#005228",
+                        "on-primary-fixed": "#001f23",
+                        "surface-tint": "#006971",
+                        "on-background": "#171d1d",
+                        "surface-container-highest": "#dee3e3",
+                        "on-tertiary-fixed": "#001f27",
+                        "tertiary-fixed-dim": "#8bd1e8",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container": "#eaefef",
+                        "surface-dim": "#d6dbdb",
+                        "inverse-on-surface": "#edf2f2",
+                        "tertiary-fixed": "#b2ebff",
+                        "outline": "#6d797b",
+                        "on-tertiary": "#ffffff",
+                        "surface-bright": "#f5fafa",
+                        "primary-fixed-dim": "#59d8e5",
+                        "surface-variant": "#dee3e3",
+                        "surface-container-high": "#e4e9e9",
+                        "on-error": "#ffffff",
+                        "primary-container": "#00a8b5",
+                        "on-surface": "#171d1d",
+                        "on-tertiary-container": "#003642",
+                        "tertiary-container": "#5ca2b8",
+                        "primary-fixed": "#87f3ff",
+                        "secondary-fixed-dim": "#4ae183",
+                        "tertiary": "#13677b",
+                        "on-secondary-fixed": "#00210c",
+                        "on-primary": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "outline-variant": "#bcc9cb",
+                        "background": "#f5fafa",
+                        "surface-container-low": "#eff5f5",
+                        "error-container": "#ffdad6",
+                        "on-surface-variant": "#3d494a",
+                        "secondary-fixed": "#6bfe9c",
+                        "on-error-container": "#93000a",
+                        "inverse-surface": "#2c3132",
+                        "secondary-container": "#6bfe9c",
+                        "inverse-primary": "#59d8e5",
+                        "primary": "#006971"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "stack-md": "16px",
+                        "container-max": "1200px",
+                        "margin-mobile": "20px",
+                        "gutter-mobile": "16px",
+                        "stack-sm": "8px",
+                        "stack-lg": "32px"
+                    },
+                    "fontFamily": {
+                        "label-lg": ["Plus Jakarta Sans"],
+                        "display-lg": ["Plus Jakarta Sans"],
+                        "headline-lg": ["Plus Jakarta Sans"],
+                        "body-md": ["Plus Jakarta Sans"],
+                        "headline-md": ["Plus Jakarta Sans"],
+                        "headline-lg-mobile": ["Plus Jakarta Sans"],
+                        "body-lg": ["Plus Jakarta Sans"],
+                        "label-sm": ["Plus Jakarta Sans"]
+                    },
+                    "fontSize": {
+                        "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.1px", "fontWeight": "600" }],
+                        "display-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-1px", "fontWeight": "700" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.5px", "fontWeight": "700" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "headline-lg-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "700" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        /* Custom gradient for CTA shadow */
+        .shadow-glow-primary {
+            box-shadow: 0 8px 24px -6px rgba(0, 105, 113, 0.4);
+        }
+    </style>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-screen relative overflow-hidden flex flex-col md:items-center md:justify-center">
+<!-- Mobile-first container -->
+<div class="relative w-full h-screen md:h-auto md:min-h-[800px] md:max-w-[420px] md:rounded-[32px] md:shadow-2xl md:overflow-hidden bg-gradient-to-b from-primary to-primary-container flex flex-col">
+<!-- Logo at the top -->
+<div class="absolute top-8 left-margin-mobile z-20">
+<div class="w-12 h-12 rounded-2xl bg-surface/80 backdrop-blur-md shadow-sm border border-outline-variant/20 flex items-center justify-center p-2">
+<img class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBWf6C_gBxECR6mIY2E_LyjV1mAjHgOUlJJpd4tHjFfzniSb0i-yw044QLFBLo99HJ35z0rL2K7Ums2HRP2JIQwonvu24J88FEtFD6berdGTcsgvFmKNwqiWjKsXJcz7-WYMHvFbip3AXWZc17AKBJoVjs7JQGWeHprFlQSBhm36o5PBKZEn7nIQptTQ_6qhwHkvMfquq8snKlxlA1Pj6uPgdaUL5CBFvcwAG7nufbb2_jF23J4SlVoPpdWOQjNwCNd">
+</div>
+</div>
+<!-- Hero Image (Top 55%) -->
+<div class="relative h-[55vh] md:h-[450px] w-full shrink-0">
+<img class="w-full h-full object-contain bg-surface" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBm5ETloOJV6uhegKvLnwK1oRzaD6_3yomtljru0s5w3x4C2Hso7SlKVTM5SsvmJaLS17VYUpygFIG8t57VDfscg3U7Uk-DHfAcURHsZBf0tkJ_UQpH7k0aQzOm7WU4IZWYm-55YFb8RiE4yKqqc7OxNJg303mAJCCMc9gXDGQd4dgx7tGzcqjwkyZq_CrJSt65c62wBIbXF9ijKNONjkHjt3Og3wxOrquQWj1BcoT4uwG9XXbpae0">
+<!-- Gradient Overlay to blend into background -->
+<div class="absolute bottom-0 left-0 w-full overflow-hidden leading-[0] transform translate-y-[1px]"><svg class="relative block w-[calc(100%+1.3px)] h-[60px]" data-name="Layer 1" preserveAspectRatio="none" viewBox="0 0 1200 120" xmlns="http://www.w3.org/2000/svg"><path class="backdrop-blur-2xl" d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V46.35C25,56.44,100.35,70.44,163.21,70.44,226.07,70.44,263.39,67.23,321.39,56.44Z" fill="rgba(255, 255, 255, 0.1)"></path></svg></div></div>
+<!-- Content Card (Glassmorphism Bottom Half) -->
+<div class="flex-1 w-full bg-white/10 backdrop-blur-2xl rounded-t-[32px] md:rounded-none -mt-8 relative z-10 px-margin-mobile pt-10 pb-12 flex flex-col border-t border-white/20">
+<!-- Drag Handle (Visual only) -->
+<div class="flex-1 flex flex-col justify-end h-full">
+<!-- Text Content -->
+<div class="mb-stack-lg"><h1 class="font-headline-lg-mobile text-headline-lg-mobile text-white mb-stack-sm md:font-headline-lg md:text-headline-lg tracking-tight">Smart Aquaculture Starts Here</h1><p class="font-body-md text-body-md text-white/80 max-w-[90%]">Learn from experts and connect with verified Aqua Doctors for healthier and more productive farms.</p></div>
+<!-- Primary CTA -->
+<button class="w-full relative group overflow-hidden rounded-full p-[1px] focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface">
+<div class="absolute inset-0 bg-gradient-to-r from-primary to-secondary opacity-100 transition-opacity duration-300"></div>
+<div class="relative bg-gradient-to-r from-primary to-secondary rounded-full py-4 px-6 flex items-center justify-center shadow-glow-primary active:scale-[0.98] transition-transform duration-200">
+<span class="font-label-lg text-label-lg text-on-primary">Get Started</span>
+<span class="material-symbols-outlined ml-2 text-on-primary text-[20px]" style="font-variation-settings: 'wght' 600;">arrow_forward</span>
+</div>
+</button>
+<div class="mt-8 text-center"><p class="text-white/40 text-label-sm font-label-sm">Powered by Aqua Doctor Solutions</p></div></div>
+</div>
+</div>
+
+
+</body></html>

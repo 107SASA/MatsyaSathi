@@ -1,0 +1,98 @@
+import { Linking } from "react-native";
+
+/**
+ * Stage 11 — free WhatsApp enquiry hand-off.
+ *
+ * We log the enquiry to `POST /enquiries` first (done by the caller), then open a
+ * `whatsapp://` / `wa.me` deep link to the doctor's own number with a pre-filled,
+ * URL-encoded message. No paid WhatsApp Business API is involved.
+ */
+
+export interface EnquiryContext {
+  doctorName: string;
+  categoryName: string;
+  farmerName: string;
+  village: string;
+  district: string;
+  state: string;
+  species: string;
+}
+
+/** The pre-filled WhatsApp message (also shown in the preview card). */
+export function composeEnquiryMessage(c: EnquiryContext): string {
+  const doctor = /^dr\.?\s/i.test(c.doctorName)
+    ? c.doctorName
+    : `Dr. ${c.doctorName}`;
+  const place = [c.village, c.district, c.state].filter(Boolean).join(", ");
+
+  return [
+    `Hello, I'd like to consult ${doctor} through Matsya Sathi.`,
+    ``,
+    `• Farmer: ${c.farmerName}`,
+    `• Location: ${place}`,
+    `• Species: ${c.species}`,
+    `• Concern area: ${c.categoryName}`,
+    ``,
+    `Please connect me with ${doctor} for advice. Thank you. 🙏`,
+  ].join("\n");
+}
+
+export type WhatsAppOutcome =
+  | { status: "opened" }
+  | { status: "no-number" }
+  | { status: "not-installed"; number: string; displayNumber: string };
+
+/** Digits WhatsApp expects: country code + number, no "+". */
+export function toWhatsAppDigits(phone?: string | null): string {
+  const d = String(phone ?? "").replace(/\D/g, "");
+  if (!d) return "";
+  if (d.length === 10) return `91${d}`;
+  if (d.length === 11 && d.startsWith("0")) return `91${d.slice(1)}`;
+  return d;
+}
+
+/** "+91 98123 45678" for display in the fallback card. */
+export function formatWhatsAppNumber(digits: string): string {
+  const d = digits.replace(/\D/g, "");
+  if (d.length === 12 && d.startsWith("91")) {
+    return `+91 ${d.slice(2, 7)} ${d.slice(7)}`;
+  }
+  if (d.length > 4) return `+${d.slice(0, d.length - 10)} ${d.slice(-10)}`;
+  return `+${d}`;
+}
+
+/**
+ * Open WhatsApp with the message pre-filled, via the official `whatsapp://send`
+ * deep link (handled by both WhatsApp and WhatsApp Business).
+ *
+ * `Linking.openURL` rejects when no app can handle the scheme — on Android that
+ * fires even under API 30+ package-visibility rules (`startActivity` throws
+ * `ActivityNotFoundException`), so we don't need `<queries>` or, on iOS,
+ * `LSApplicationQueriesSchemes` just to detect "not installed". On rejection we
+ * hand back the number so the screen can show the save-it-manually fallback.
+ */
+export async function openWhatsAppEnquiry(
+  message: string,
+  phone?: string | null,
+): Promise<WhatsAppOutcome> {
+  const number = toWhatsAppDigits(phone);
+  if (!number) return { status: "no-number" };
+
+  const text = encodeURIComponent(message);
+  try {
+    await Linking.openURL(`whatsapp://send?phone=${number}&text=${text}`);
+    return { status: "opened" };
+  } catch {
+    return {
+      status: "not-installed",
+      number,
+      displayNumber: formatWhatsAppNumber(number),
+    };
+  }
+}
+
+/** wa.me link for the fallback card's "Try in browser" affordance. */
+export function waMeLink(message: string, phone?: string | null): string {
+  const number = toWhatsAppDigits(phone);
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+}

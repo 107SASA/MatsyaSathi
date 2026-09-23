@@ -1,0 +1,205 @@
+import { prisma } from '../../db/prisma.js';
+import {
+  badRequest,
+  conflict,
+  forbidden,
+  notFound,
+} from '../../lib/httpError.js';
+import { toDirectImageUrl } from '../../lib/imageUrl.js';
+import { toSkipTake, paginated } from '../../lib/pagination.js';
+import { notifyAdmins } from '../admin-alerts/admin-alerts.service.js';
+
+function serializeFarmer(farmer) {
+  if (!farmer) return farmer;
+  return {
+    ...farmer,
+    photoUrl: toDirectImageUrl(farmer.photoUrl),
+  };
+}
+
+function withPhoto(data) {
+  if (!data || data.photoUrl === undefined) return data;
+  return {
+    ...data,
+    photoUrl:
+      data.photoUrl == null || data.photoUrl === ''
+        ? null
+        : toDirectImageUrl(data.photoUrl),
+  };
+}
+
+/**
+ * Resolve the Farmer row for the caller from their verified JWT claims — never
+ * from a client-supplied id. Returns null when the farmer has not onboarded yet.
+ */
+export async function resolveFarmerFromToken(user) {
+  if (user.farmerId) {
+    return prisma.farmer.findUnique({ where: { id: user.farmerId } });
+  }
+  if (user.phone) {
+    return prisma.farmer.findUnique({ where: { phone: user.phone } });
+  }
+  return null;
+}
+
+/** Farmer self-service: read own profile. */
+export async function getOwnProfile(user) {
+  const farmer = await resolveFarmerFromToken(user);
+  if (!farmer) {
+    throw notFound('No farmer profile yet. Complete onboarding first.');
+  }
+  return serializeFarmer(farmer);
+}
+
+/** Farmer self-service: create own profile after OTP login. */
+export async function createOwnProfile(user, data) {
+  if (!user.phone) {
+    throw badRequest('Token has no phone claim; re-authenticate via OTP.');
+  }
+
+  const existing = await prisma.farmer.findUnique({
+    where: { phone: user.phone },
+  });
+  if (existing) throw conflict('A profile already exists for this phone number.');
+
+  const farmer = serializeFarmer(
+    await prisma.farmer.create({
+      data: { ...withPhoto(data), phone: user.phone },
+    }),
+  );
+
+  await notifyAdmins({
+    type: 'FARMER_REGISTERED',
+    title: `New farmer registered: ${farmer.name}`,
+    body: `${farmer.name} from ${farmer.village}, ${farmer.district} (${farmer.state}) just completed onboarding.`,
+    linkPath: '/farmers',
+    entityId: farmer.id,
+  });
+
+  return farmer;
+}
+
+/** Farmer self-service: update own profile. Blocked farmers are read-only. */
+export async function updateOwnProfile(user, data) {
+  const farmer = await resolveFarmerFromToken(user);
+  if (!farmer) {
+    throw notFound('No farmer profile yet. Complete onboarding first.');
+  }
+  if (farmer.blocked) {
+    throw forbidden('This account has been blocked. Contact support.');
+  }
+
+  return serializeFarmer(
+    await prisma.farmer.update({ where: { id: farmer.id }, data: withPhoto(data) }),
+  );
+}
+
+/** Admin: list / search farmers. */
+export async function listFarmers({ q, state, district, blocked, page, pageSize }) {
+  const where = {};
+  if (state) where.state = { equals: state, mode: 'insensitive' };
+  if (district) where.district = { equals: district, mode: 'insensitive' };
+  if (blocked !== undefined) where.blocked = blocked;
+  if (q) {
+    where.OR = [
+      { name: { contains: q, mode: 'insensitive' } },
+      { phone: { contains: q } },
+      { village: { contains: q, mode: 'insensitive' } },
+    ];
+  }
+
+  const [items, total] = await Promise.all([
+    prisma.farmer.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      ...toSkipTake({ page, pageSize }),
+    }),
+    prisma.farmer.count({ where }),
+  ]);
+
+  return paginated(items.map(serializeFarmer), total, { page, pageSize });
+}
+
+/** Admin: single farmer with enquiries, ratings given, and tutorials viewed. */
+export async function getFarmerById(id) {
+  const farmer = await prisma.farmer.findUnique({
+    where: { id },
+    include: {
+      _count: { select: { enquiries: true, tutorialViews: true } },
+      enquiries: {
+        orderBy: { createdAt: 'desc' },
+        take: 40,
+        include: {
+          doctor: {
+            select: { id: true, name: true, photoUrl: true, qualification: true },
+          },
+          category: { select: { id: true, name: true } },
+        },
+      },
+      tutorialViews: {
+        orderBy: { viewedAt: 'desc' },
+        take: 40,
+        include: {
+          tutorial: {
+            select: {
+              id: true,
+              title: true,
+              category: { select: { name: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+  if (!farmer) throw notFound('Farmer not found.');
+
+  const { enquiries, tutorialViews, ...rest } = farmer;
+  return {
+    ...serializeFarmer(rest),
+    enquiries: enquiries.map((e) => ({
+      ...e,
+      doctor: e.doctor
+        ? { ...e.doctor, photoUrl: toDirectImageUrl(e.doctor.photoUrl) }
+        : e.doctor,
+    })),
+    ratings: enquiries
+      .filter((e) => e.rating != null)
+      .map((e) => ({
+        id: e.id,
+        rating: e.rating,
+        createdAt: e.createdAt,
+        doctor: e.doctor
+          ? { ...e.doctor, photoUrl: toDirectImageUrl(e.doctor.photoUrl) }
+          : e.doctor,
+        category: e.category,
+      })),
+    tutorialViews: tutorialViews.map((v) => ({
+      tutorialId: v.tutorialId,
+      viewedAt: v.viewedAt,
+      title: v.tutorial?.title ?? 'Untitled lesson',
+      categoryName: v.tutorial?.category?.name ?? null,
+    })),
+  };
+}
+
+/** Admin: block / unblock a farmer. */
+export async function setFarmerBlocked(id, blocked) {
+  try {
+    const farmer = serializeFarmer(
+      await prisma.farmer.update({ where: { id }, data: { blocked } }),
+    );
+    if (blocked) {
+      await notifyAdmins({
+        type: 'SYSTEM',
+        title: `Farmer blocked: ${farmer.name}`,
+        body: `${farmer.name} (${farmer.phone}) was blocked and can no longer use the app.`,
+        linkPath: '/farmers',
+        entityId: farmer.id,
+      });
+    }
+    return farmer;
+  } catch (err) {
+    if (err.code === 'P2025') throw notFound('Farmer not found.');
+    throw err;
+  }
+}

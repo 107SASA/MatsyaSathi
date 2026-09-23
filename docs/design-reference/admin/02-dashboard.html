@@ -1,0 +1,396 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Matsya Sathi - Admin Dashboard</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary-fixed": "#a0f2e1",
+                        "tertiary": "#00695c",
+                        "outline-variant": "#c1c6d4",
+                        "surface-container-low": "#f2f4f6",
+                        "secondary-container": "#dfe0e0",
+                        "surface-container": "#eceef0",
+                        "surface-dim": "#d8dadc",
+                        "primary": "#005dac",
+                        "background": "#f7f9fb",
+                        "tertiary-fixed-dim": "#84d5c5",
+                        "on-tertiary": "#ffffff",
+                        "surface-variant": "#e0e3e5",
+                        "on-primary-fixed": "#001c3a",
+                        "surface": "#f7f9fb",
+                        "on-error-container": "#93000a",
+                        "on-secondary-container": "#616363",
+                        "on-tertiary-fixed-variant": "#005046",
+                        "primary-fixed-dim": "#a5c8ff",
+                        "surface-container-lowest": "#ffffff",
+                        "error": "#ba1a1a",
+                        "on-primary-fixed-variant": "#004786",
+                        "tertiary-container": "#2d8274",
+                        "on-secondary-fixed": "#1a1c1c",
+                        "on-secondary": "#ffffff",
+                        "secondary-fixed-dim": "#c6c6c7",
+                        "on-surface": "#191c1e",
+                        "surface-tint": "#005faf",
+                        "inverse-surface": "#2d3133",
+                        "on-primary-container": "#fffdff",
+                        "on-tertiary-container": "#f8fffc",
+                        "on-tertiary-fixed": "#00201b",
+                        "primary-fixed": "#d4e3ff",
+                        "error-container": "#ffdad6",
+                        "primary-container": "#1976d2",
+                        "surface-bright": "#f7f9fb",
+                        "on-error": "#ffffff",
+                        "on-surface-variant": "#414752",
+                        "inverse-primary": "#a5c8ff",
+                        "on-primary": "#ffffff",
+                        "inverse-on-surface": "#eff1f3",
+                        "surface-container-highest": "#e0e3e5",
+                        "on-secondary-fixed-variant": "#454747",
+                        "outline": "#717783",
+                        "on-background": "#191c1e",
+                        "secondary-fixed": "#e2e2e2",
+                        "secondary": "#5d5f5f",
+                        "surface-container-high": "#e6e8ea"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "xl": "32px",
+                        "container-max": "1440px",
+                        "lg": "24px",
+                        "md": "16px",
+                        "xs": "4px",
+                        "base": "8px",
+                        "sidebar-width": "280px",
+                        "sm": "8px"
+                    },
+                    "fontFamily": {
+                        "body-lg": ["Inter"],
+                        "label-md": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "title-md": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "label-lg": ["Inter"],
+                        "title-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "0.5px", "fontWeight": "400" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.5px", "fontWeight": "500" }],
+                        "display-lg": ["57px", { "lineHeight": "64px", "letterSpacing": "-0.25px", "fontWeight": "400" }],
+                        "headline-md": ["28px", { "lineHeight": "36px", "letterSpacing": "0px", "fontWeight": "500" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "0px", "fontWeight": "600" }],
+                        "title-md": ["16px", { "lineHeight": "24px", "letterSpacing": "0.15px", "fontWeight": "600" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0.25px", "fontWeight": "400" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.1px", "fontWeight": "500" }],
+                        "title-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "0px", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-lg min-h-screen flex overflow-x-hidden">
+<!-- SideNavBar Component -->
+<nav class="fixed left-0 top-0 h-full w-sidebar-width bg-surface-container-lowest shadow-sm flex flex-col py-lg z-40">
+<!-- Brand Header -->
+<div class="px-xl pb-lg flex flex-col items-start gap-xs">
+<h1 class="font-headline-md text-headline-md font-bold text-primary">Matsya Sathi</h1>
+<span class="font-label-md text-label-md text-secondary">Admin Console</span>
+</div>
+<!-- Navigation Tabs -->
+<ul class="flex-1 overflow-y-auto pt-sm flex flex-col gap-xs font-label-lg text-label-lg">
+<!-- Active Tab: Dashboard -->
+<li class="">
+<a class="flex items-center gap-base bg-primary-container text-on-primary-container rounded-full px-4 py-3 mx-2 transition-all opacity-90" href="#">
+<span class="material-symbols-outlined" data-weight="fill" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+<span class="">Dashboard</span>
+</a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high rounded-full transition-colors" href="#">
+<span class="material-symbols-outlined">person_apron</span>
+<span class="">Farmer Management</span>
+</a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high rounded-full transition-colors" href="#">
+<span class="material-symbols-outlined">medical_services</span>
+<span class="">Doctor Management</span>
+</a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high rounded-full transition-colors" href="#">
+<span class="material-symbols-outlined">category</span>
+<span class="">Categories</span>
+</a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high rounded-full transition-colors" href="#">
+<span class="material-symbols-outlined">contact_support</span>
+<span class="">Enquiries</span>
+</a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high rounded-full transition-colors" href="#">
+<span class="material-symbols-outlined">school</span>
+<span class="">Learning Management</span>
+</a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high rounded-full transition-colors" href="#">
+<span class="material-symbols-outlined">notifications</span>
+<span class="">Notifications</span>
+</a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high rounded-full transition-colors" href="#">
+<span class="material-symbols-outlined">assessment</span>
+<span class="">Reports</span>
+</a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high rounded-full transition-colors" href="#">
+<span class="material-symbols-outlined">admin_panel_settings</span>
+<span class="">Admin Management</span>
+</a>
+</li>
+</ul>
+</nav>
+<!-- Main Content Wrapper -->
+<main class="ml-sidebar-width w-full min-h-screen flex flex-col">
+<!-- TopNavBar Component -->
+<header class="fixed top-0 right-0 w-[calc(100%-280px)] bg-surface border-b border-outline-variant flex justify-between items-center h-16 px-xl z-30 font-title-md text-title-md text-primary">
+<div class="flex items-center">
+<!-- Search Bar Placeholder -->
+<div class="relative hidden md:flex items-center w-64">
+<span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-sm">search</span>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-full py-1.5 pl-10 pr-4 text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder:text-outline" placeholder="Search..." type="text">
+</div>
+</div>
+<div class="flex items-center gap-lg">
+<button class="text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center p-2 rounded-full hover:bg-surface-container-high">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+
+<a href="/admin-profile" class="w-8 h-8 rounded-full overflow-hidden ml-sm border border-outline-variant block hover:opacity-80 transition-opacity"><img alt="Administrator Profile" class="w-full h-full object-cover" data-alt="A professional headshot of a corporate administrator, brightly lit against a neutral grey studio background. The subject is wearing a crisp light blue button-down shirt, conveying a sense of corporate trust, efficiency, and modern SaaS management." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB9lor0zW0WeeNNklmMvGdYpAGF-nzSA9NfcTAyFWIF4yM128UptPaPIsC0JKIVfHs-w7H_K4vRtgJOiD2n7NAPQj1H6yOYGt3wEmiDAT0BbqP4yiUXa-Z8tW3RR0hL4hf_UGlSSueKHwKKZCoskmeEuaGAD_3KX_U3wj566ref921ksCoBK-wBlnyKJ_tGoc03Uv_uIvBcEHd8T7GXkydLb1ckaioUgsjfDXuIdRvHOsHeVYPJdeibuw"></a>
+</div>
+</header>
+<!-- Dashboard Canvas -->
+<div class="flex-1 mt-16 p-xl">
+<div class="max-w-container-max mx-auto grid grid-cols-12 gap-lg">
+<!-- Page Header -->
+<div class="col-span-12 mb-sm">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Overview</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Platform performance and operational metrics.</p>
+</div>
+<!-- Metrics Bento Row -->
+<div class="col-span-12 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-lg">
+<!-- Metric Card 1 -->
+<div class="bg-surface-container-lowest rounded-xl p-lg shadow-sm border border-surface-container-highest flex flex-col justify-between h-32 relative overflow-hidden group">
+<div class="flex justify-between items-start z-10">
+<span class="font-title-md text-title-md text-on-surface-variant">Total Farmers</span>
+<div class="bg-primary-container text-on-primary-container rounded-full p-1.5 flex items-center justify-center">
+<span class="material-symbols-outlined text-sm">person_apron</span>
+</div>
+</div>
+<div class="z-10">
+<span class="font-headline-md text-headline-md font-bold text-on-surface">12,450</span>
+<span class="font-label-md text-label-md text-tertiary ml-2">+14% this month</span>
+</div>
+<!-- Decorative bg -->
+<div class="absolute -bottom-6 -right-6 w-24 h-24 bg-primary rounded-full opacity-5 group-hover:scale-150 transition-transform duration-500"></div>
+</div>
+<!-- Metric Card 2 -->
+<div class="bg-surface-container-lowest rounded-xl p-lg shadow-sm border border-surface-container-highest flex flex-col justify-between h-32 relative overflow-hidden group">
+<div class="flex justify-between items-start z-10">
+<span class="font-title-md text-title-md text-on-surface-variant">Active Doctors</span>
+<div class="bg-tertiary-container text-on-tertiary-container rounded-full p-1.5 flex items-center justify-center">
+<span class="material-symbols-outlined text-sm">medical_services</span>
+</div>
+</div>
+<div class="z-10">
+<span class="font-headline-md text-headline-md font-bold text-on-surface">142</span>
+<span class="font-label-md text-label-md text-secondary ml-2">Stable</span>
+</div>
+<div class="absolute -bottom-6 -right-6 w-24 h-24 bg-tertiary rounded-full opacity-5 group-hover:scale-150 transition-transform duration-500"></div>
+</div>
+<!-- Metric Card 3 -->
+<div class="bg-surface-container-lowest rounded-xl p-lg shadow-sm border border-surface-container-highest flex flex-col justify-between h-32 relative overflow-hidden group">
+<div class="flex justify-between items-start z-10">
+<span class="font-title-md text-title-md text-on-surface-variant">Pending Enquiries</span>
+<div class="bg-error-container text-on-error-container rounded-full p-1.5 flex items-center justify-center">
+<span class="material-symbols-outlined text-sm">contact_support</span>
+</div>
+</div>
+<div class="z-10">
+<span class="font-headline-md text-headline-md font-bold text-on-surface">38</span>
+<span class="font-label-md text-label-md text-error ml-2">Action required</span>
+</div>
+<div class="absolute -bottom-6 -right-6 w-24 h-24 bg-error rounded-full opacity-5 group-hover:scale-150 transition-transform duration-500"></div>
+</div>
+<!-- Metric Card 4 -->
+<div class="bg-surface-container-lowest rounded-xl p-lg shadow-sm border border-surface-container-highest flex flex-col justify-between h-32 relative overflow-hidden group">
+<div class="flex justify-between items-start z-10">
+<span class="font-title-md text-title-md text-on-surface-variant">Tutorials Viewed</span>
+<div class="bg-secondary-container text-on-secondary-container rounded-full p-1.5 flex items-center justify-center">
+<span class="material-symbols-outlined text-sm">school</span>
+</div>
+</div>
+<div class="z-10">
+<span class="font-headline-md text-headline-md font-bold text-on-surface">45.2k</span>
+<span class="font-label-md text-label-md text-tertiary ml-2">+5% this week</span>
+</div>
+<div class="absolute -bottom-6 -right-6 w-24 h-24 bg-secondary rounded-full opacity-5 group-hover:scale-150 transition-transform duration-500"></div>
+</div>
+</div>
+<!-- Middle Section: Chart and Quick Actions -->
+<div class="col-span-12 xl:col-span-8 bg-surface-container-lowest rounded-xl p-lg shadow-sm border border-surface-container-highest flex flex-col h-96">
+<div class="flex justify-between items-center mb-md">
+<h3 class="font-title-lg text-title-lg text-on-surface">Enquiry Trends</h3>
+<button class="text-primary font-label-md text-label-md hover:bg-surface-container-low px-3 py-1.5 rounded-full transition-colors flex items-center gap-1">
+                            View Report <span class="material-symbols-outlined text-sm">chevron_right</span>
+</button>
+</div>
+<!-- Chart Placeholder -->
+<div class="flex-1 w-full bg-surface rounded-lg relative overflow-hidden border border-outline-variant flex items-end">
+<!-- Simulated Chart Grid/Lines -->
+<div class="absolute inset-0 flex flex-col justify-between p-4 z-0">
+<div class="border-b border-surface-variant w-full h-px"></div>
+<div class="border-b border-surface-variant w-full h-px"></div>
+<div class="border-b border-surface-variant w-full h-px"></div>
+<div class="border-b border-surface-variant w-full h-px"></div>
+</div>
+<!-- Simulated Graph Area -->
+<div class="w-full h-3/4 bg-gradient-to-t from-primary-fixed to-transparent opacity-20 z-10"></div>
+<div class="absolute inset-0 z-20 flex items-center justify-center text-on-surface-variant font-body-md">
+                            [ Interactive Line Chart Canvas ]
+                        </div>
+</div>
+</div>
+<div class="col-span-12 xl:col-span-4 bg-surface-container-lowest rounded-xl p-lg shadow-sm border border-surface-container-highest flex flex-col">
+<h3 class="font-title-lg text-title-lg text-on-surface mb-lg">Quick Actions</h3>
+<div class="flex flex-col gap-md">
+<button class="w-full flex items-center gap-md p-md border border-outline rounded-lg text-primary hover:bg-surface-container-high transition-colors text-left group">
+<div class="bg-primary-container text-on-primary-container rounded-full p-2 group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined">person_add</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Add Doctor</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Register a new medical expert</span>
+</div>
+</button>
+<button class="w-full flex items-center gap-md p-md border border-outline rounded-lg text-primary hover:bg-surface-container-high transition-colors text-left group">
+<div class="bg-primary-container text-on-primary-container rounded-full p-2 group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined">campaign</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Broadcast Notification</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Send an alert to all farmers</span>
+</div>
+</button>
+<button class="w-full flex items-center gap-md p-md border border-outline rounded-lg text-primary hover:bg-surface-container-high transition-colors text-left group">
+<div class="bg-primary-container text-on-primary-container rounded-full p-2 group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined">upload_file</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Upload Tutorial</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Add new learning materials</span>
+</div>
+</button>
+</div>
+</div>
+<!-- Bottom Data Table Section -->
+<div class="col-span-12 bg-surface-container-lowest rounded-xl shadow-sm border border-surface-container-highest overflow-hidden flex flex-col">
+<div class="p-lg border-b border-surface-container-highest flex justify-between items-center bg-surface-bright">
+<h3 class="font-title-lg text-title-lg text-on-surface">Recent Farmer Activity</h3>
+<button class="text-primary font-label-md text-label-md hover:bg-surface-container-low px-3 py-1.5 rounded-full transition-colors flex items-center gap-1">
+                            View All <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+<div class="overflow-x-auto w-full">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-lowest font-label-md text-label-md text-secondary border-b border-surface-variant">
+<th class="py-3 px-6 font-medium">Farmer Name</th>
+<th class="py-3 px-6 font-medium">Location</th>
+<th class="py-3 px-6 font-medium">Pond Count</th>
+<th class="py-3 px-6 font-medium">Status</th>
+<th class="py-3 px-6 font-medium text-right">Registered On</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface">
+<tr class="border-b border-surface-variant hover:bg-surface-container-highest transition-colors">
+<td class="py-3 px-6">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed font-title-md">A</div>
+<span class="">Anand Sharma</span>
+</div>
+</td>
+<td class="py-3 px-6 text-on-surface-variant">Nellore, AP</td>
+<td class="py-3 px-6">4</td>
+<td class="py-3 px-6">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">Active</span>
+</td>
+<td class="py-3 px-6 text-right text-on-surface-variant">Oct 24, 2023</td>
+</tr>
+<tr class="border-b border-surface-variant hover:bg-surface-container-highest transition-colors">
+<td class="py-3 px-6">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed font-title-md">B</div>
+<span class="">Bhavna Reddy</span>
+</div>
+</td>
+<td class="py-3 px-6 text-on-surface-variant">Vijayawada, AP</td>
+<td class="py-3 px-6">2</td>
+<td class="py-3 px-6">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-error-container text-on-error-container">Pending verification</span>
+</td>
+<td class="py-3 px-6 text-right text-on-surface-variant">Oct 23, 2023</td>
+</tr>
+<tr class="hover:bg-surface-container-highest transition-colors">
+<td class="py-3 px-6">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed font-title-md">S</div>
+<span class="">Suresh Kumar</span>
+</div>
+</td>
+<td class="py-3 px-6 text-on-surface-variant">Bhimavaram, AP</td>
+<td class="py-3 px-6">8</td>
+<td class="py-3 px-6">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">Active</span>
+</td>
+<td class="py-3 px-6 text-right text-on-surface-variant">Oct 21, 2023</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</main>
+
+
+</body></html>

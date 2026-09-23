@@ -1,0 +1,178 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-background text-on-surface font-sans antialiased;
+}
+
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.material-symbols-outlined.is-filled {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Thin scrollbar used inside table / list cards (design reference). */
+.custom-scrollbar::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f2f4f6;
+  border-radius: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #c1c6d4;
+  border-radius: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #717783;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #111418;
+  color: #e4e6e8;
+}
+
+html.dark .bg-background,
+html.dark .bg-surface,
+html.dark .bg-surface-bright {
+  background-color: #111418;
+}
+
+html.dark .bg-surface-container-lowest {
+  background-color: #1c1f21;
+}
+
+html.dark .bg-surface-container-low {
+  background-color: #222528;
+}
+
+html.dark .bg-surface-container {
+  background-color: #282b2e;
+}
+
+html.dark .bg-surface-container-high {
+  background-color: #2e3134;
+}
+
+html.dark .bg-surface-container-highest,
+html.dark .bg-surface-variant {
+  background-color: #34373a;
+}
+
+html.dark .text-on-surface,
+html.dark .text-on-background {
+  color: #e4e6e8;
+}
+
+html.dark .text-on-surface-variant {
+  color: #c1c6d4;
+}
+
+html.dark .border-outline-variant {
+  border-color: #44484e;
+}
+
+html.dark .border-outline {
+  border-color: #8b9099;
+}
+
+html.dark .bg-primary-container {
+  background-color: #1565c0;
+}
+
+html.dark .text-on-primary-container {
+  color: #eaf2ff;
+}
+
+html.dark .bg-primary-fixed {
+  background-color: rgba(165, 200, 255, 0.16);
+}
+
+html.dark .text-on-primary-fixed-variant {
+  color: #a5c8ff;
+}
+
+html.dark .bg-error-container {
+  background-color: rgba(255, 180, 171, 0.18);
+}
+
+html.dark .text-on-error-container {
+  color: #ffb4ab;
+}
+
+html.dark .hover\:bg-surface-container-high:hover,
+html.dark .hover\:bg-surface-container-high:focus-visible {
+  background-color: #3a3e42;
+}
+
+html.dark .hover\:bg-surface-container-highest:hover,
+html.dark .hover\:bg-surface-container-highest:focus-visible {
+  background-color: #404448;
+}
+
+html.dark .hover\:bg-surface-container-low:hover {
+  background-color: #2a2e32;
+}
+
+html.dark .hover\:bg-primary-tint:hover,
+html.dark .hover\:bg-primary-container:hover {
+  background-color: #1e88e5;
+  color: #ffffff;
+}
+
+html.dark .hover\:bg-primary-fixed:hover {
+  background-color: rgba(165, 200, 255, 0.18);
+  color: #a5c8ff;
+}
+
+html.dark .hover\:bg-error-container:hover {
+  background-color: rgba(255, 180, 171, 0.2);
+  color: #ffb4ab;
+}
+
+html.dark .hover\:bg-error:hover {
+  background-color: #ff5449;
+  color: #ffffff;
+}
+
+html.dark .hover\:text-primary:hover {
+  color: #8ab4ff;
+}
+
+html.dark .custom-scrollbar::-webkit-scrollbar-track {
+  background: #222528;
+}
+
+html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #555a62;
+}
+
+html.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #8b9099;
+}

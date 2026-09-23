@@ -1,0 +1,625 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Learning Management System Admin - Matsya Sathi</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "tertiary-fixed": "#a0f2e1",
+                      "tertiary": "#00695c",
+                      "outline-variant": "#c1c6d4",
+                      "surface-container-low": "#f2f4f6",
+                      "secondary-container": "#dfe0e0",
+                      "surface-container": "#eceef0",
+                      "surface-dim": "#d8dadc",
+                      "primary": "#005dac",
+                      "background": "#f7f9fb",
+                      "tertiary-fixed-dim": "#84d5c5",
+                      "on-tertiary": "#ffffff",
+                      "surface-variant": "#e0e3e5",
+                      "on-primary-fixed": "#001c3a",
+                      "surface": "#f7f9fb",
+                      "on-error-container": "#93000a",
+                      "on-secondary-container": "#616363",
+                      "on-tertiary-fixed-variant": "#005046",
+                      "primary-fixed-dim": "#a5c8ff",
+                      "surface-container-lowest": "#ffffff",
+                      "error": "#ba1a1a",
+                      "on-primary-fixed-variant": "#004786",
+                      "tertiary-container": "#2d8274",
+                      "on-secondary-fixed": "#1a1c1c",
+                      "on-secondary": "#ffffff",
+                      "secondary-fixed-dim": "#c6c6c7",
+                      "on-surface": "#191c1e",
+                      "surface-tint": "#005faf",
+                      "inverse-surface": "#2d3133",
+                      "on-primary-container": "#fffdff",
+                      "on-tertiary-container": "#f8fffc",
+                      "on-tertiary-fixed": "#00201b",
+                      "primary-fixed": "#d4e3ff",
+                      "error-container": "#ffdad6",
+                      "primary-container": "#1976d2",
+                      "surface-bright": "#f7f9fb",
+                      "on-error": "#ffffff",
+                      "on-surface-variant": "#414752",
+                      "inverse-primary": "#a5c8ff",
+                      "on-primary": "#ffffff",
+                      "inverse-on-surface": "#eff1f3",
+                      "surface-container-highest": "#e0e3e5",
+                      "on-secondary-fixed-variant": "#454747",
+                      "outline": "#717783",
+                      "on-background": "#191c1e",
+                      "secondary-fixed": "#e2e2e2",
+                      "secondary": "#5d5f5f",
+                      "surface-container-high": "#e6e8ea"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "xl": "32px",
+                      "container-max": "1440px",
+                      "lg": "24px",
+                      "md": "16px",
+                      "xs": "4px",
+                      "base": "8px",
+                      "sidebar-width": "280px",
+                      "sm": "8px"
+              },
+              "fontFamily": {
+                      "body-lg": [
+                              "Inter"
+                      ],
+                      "label-md": [
+                              "Inter"
+                      ],
+                      "display-lg": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Inter"
+                      ],
+                      "title-md": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "headline-lg-mobile": [
+                              "Inter"
+                      ],
+                      "label-lg": [
+                              "Inter"
+                      ],
+                      "title-lg": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "body-lg": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "letterSpacing": "0.5px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-md": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.5px",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "display-lg": [
+                              "57px",
+                              {
+                                      "lineHeight": "64px",
+                                      "letterSpacing": "-0.25px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-md": [
+                              "28px",
+                              {
+                                      "lineHeight": "36px",
+                                      "letterSpacing": "0px",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "0px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "title-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "letterSpacing": "0.15px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "letterSpacing": "0.25px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-lg": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "letterSpacing": "0.1px",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "title-lg": [
+                              "22px",
+                              {
+                                      "lineHeight": "28px",
+                                      "letterSpacing": "0px",
+                                      "fontWeight": "500"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-outlined.filled {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        
+        /* Custom scrollbar for data tables */
+        .table-container::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+            border-radius: 4px;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+      </style>
+</head>
+<body class="bg-background text-on-background antialiased flex overflow-hidden h-screen">
+<!-- SideNavBar Component -->
+<aside class="fixed left-0 top-0 h-full w-sidebar-width shadow-sm bg-surface-container-lowest dark:bg-inverse-surface z-40 hidden md:flex flex-col py-lg">
+<div class="px-xl mb-xl">
+<h1 class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed tracking-tight">Matsya Sathi</h1>
+<p class="font-label-md text-label-md text-on-surface-variant mt-1">Admin Console</p>
+</div>
+<nav class="flex-1 overflow-y-auto w-full px-2">
+<ul class="space-y-1">
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant dark:text-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-full transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+                        Dashboard
+                    </a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant dark:text-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-full transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">person_apron</span>
+                        Farmer Management
+                    </a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant dark:text-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-full transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">medical_services</span>
+                        Doctor Management
+                    </a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant dark:text-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-full transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">category</span>
+                        Categories
+                    </a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant dark:text-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-full transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">contact_support</span>
+                        Enquiries
+                    </a>
+</li>
+<li class="">
+<a class="flex items-center gap-base bg-primary-container dark:bg-primary text-on-primary-container dark:text-on-primary rounded-full px-4 py-3 mx-2 opacity-90 transition-all font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined filled">school</span>
+                        Learning Management
+                    </a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant dark:text-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-full transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">notifications</span>
+                        Notifications
+                    </a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant dark:text-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-full transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">assessment</span>
+                        Reports
+                    </a>
+</li>
+<li class="">
+<a class="flex items-center gap-base text-on-surface-variant dark:text-surface-variant px-4 py-3 mx-2 hover:bg-surface-container-high dark:hover:bg-surface-variant rounded-full transition-colors font-label-lg text-label-lg" href="#">
+<span class="material-symbols-outlined">admin_panel_settings</span>
+                        Admin Management
+                    </a>
+</li>
+</ul>
+</nav>
+</aside>
+<!-- Main Content Wrapper -->
+<div class="flex-1 flex flex-col md:ml-sidebar-width h-screen w-full bg-background relative overflow-hidden">
+<!-- TopNavBar Component -->
+<header class="fixed top-0 right-0 w-full md:w-[calc(100%-280px)] bg-surface dark:bg-background flex justify-between items-center h-16 px-xl z-30 shadow-sm border-b border-outline-variant dark:border-outline">
+<div class="flex items-center gap-md w-1/3">
+<!-- Mobile Menu Button (Hidden on Desktop) -->
+<button class="md:hidden text-on-surface-variant hover:text-primary transition-colors p-2 -ml-2 rounded-full hover:bg-surface-container">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<div class="relative w-full max-w-md hidden md:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="w-full pl-10 pr-4 py-2 bg-surface-container-highest border-none rounded-full focus:ring-2 focus:ring-primary font-body-md text-body-md text-on-surface placeholder:text-outline transition-all" placeholder="Search resources..." type="text">
+</div>
+</div>
+<div class="flex items-center gap-lg">
+<button class="text-on-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<button class="text-on-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors">
+
+</button>
+<a href="/admin-profile" class="w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant overflow-hidden cursor-pointer hover:ring-2 ring-primary transition-all ml-2">
+<img alt="Administrator Profile" class="w-full h-full object-cover" data-alt="A professional headshot of a corporate administrator in a modern office setting. The lighting is soft and bright, creating a clean, trustworthy corporate aesthetic. The background is slightly blurred showing subtle office elements. High quality, realistic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB2TD0UGK_i2LVD-pqYdoUGOTfUjoebxdNca3sO-0Fq5uXtJEvH812IfcejHPzCPFb-s7SR37bJIIZlwb_xB6Lf3hQWAjazhziLaqVIfVZ6x3DZNcUkg4VDmPxYD91QZHrtpU8sK_MFIDwdcQaqmqAISxRAYgnADu_mycJjLr172Xk5FvJVY9uKd0HYSivyXSUBxKv3VwIRw7Rzv03IQqyNc67hFFzGK75YbEyw7UyCp_tf9w_EWdbEhw">
+</a>
+</div>
+</header>
+<!-- Canvas / Page Content -->
+<main class="flex-1 mt-16 p-md md:p-xl overflow-y-auto">
+<!-- Page Header & Actions -->
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-xl gap-4">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Learning Management</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Manage training materials and educational resources.</p>
+</div>
+<button class="bg-[#1976D2] hover:bg-primary-fixed-variant text-on-primary font-label-lg text-label-lg px-6 py-2.5 rounded-lg flex items-center gap-2 transition-colors shadow-sm whitespace-nowrap" onclick="document.getElementById('addResourceModal').classList.remove('hidden')">
+<span class="material-symbols-outlined text-[20px]">add</span>
+                    Add Resource
+                </button>
+</div>
+<!-- Content Tabs -->
+<div class="mb-lg border-b border-outline-variant flex gap-6">
+<button class="pb-3 border-b-2 border-primary text-primary font-title-md text-title-md flex items-center gap-2 transition-all" id="tab-videos" onclick="switchTab('videos')">
+<span class="material-symbols-outlined">video_library</span>
+                    Video Tutorials
+                </button>
+<button class="pb-3 border-b-2 border-transparent text-on-surface-variant hover:text-primary font-title-md text-title-md flex items-center gap-2 transition-all" id="tab-pdfs" onclick="switchTab('pdfs')">
+<span class="material-symbols-outlined">picture_as_pdf</span>
+                    PDF Resources
+                </button>
+</div>
+<!-- Tab Content: Video Tutorials -->
+<div class="block animate-fade-in" id="content-videos">
+<!-- Bento Grid Layout for Videos -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+<!-- Video Card 1 -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden group hover:shadow-md transition-shadow">
+<div class="relative h-40 bg-surface-container-high w-full overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A high-quality thumbnail image for a video tutorial about modern aquaculture pond management. The image shows a serene, well-maintained fish pond reflecting a bright blue sky, with some technical overlays or graphics suggesting data analysis and water quality monitoring. Bright, clear, professional educational style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCecDCwCQLm_1oF2CdkI2T1GqSS60UiDiI5W8QIjmhMQSHerCK6JYztfiR2_n_Ud5Qh0g_ZiOygoP3XIKKQeYUwiVpRPXGGF5oPiosAT2gMAX9l0u-GaTzld2NJKmHwJi3Y1PRoD8iqO22xs6hHhVxhl-47Srq2QM0mZiKT9KyrHvNvfZ3ifV_k64Fe1L27mBgHlps-YJoyOE8m0dyZ7mwTHj2uWgYTpnPrVksqoL0Ic3T-6UeaFD3Dpg">
+<div class="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-white text-5xl">play_circle</span>
+</div>
+<div class="absolute bottom-2 right-2 bg-black/70 text-white font-label-md text-label-md px-2 py-0.5 rounded text-xs">12:45</div>
+</div>
+<div class="p-4">
+<div class="flex justify-between items-start gap-2 mb-2">
+<h3 class="font-title-md text-title-md text-on-surface line-clamp-2">Pond Preparation &amp; Water Quality Management</h3>
+<button class="text-on-surface-variant hover:text-on-surface p-1 -mr-1 rounded-full hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2 mb-4">Essential guidelines for preparing a new pond and maintaining optimal dissolved oxygen levels.</p>
+<div class="flex items-center justify-between border-t border-outline-variant pt-3">
+<div class="flex gap-2">
+<span class="bg-primary-container/20 text-primary font-label-md text-label-md px-2 py-1 rounded-full text-xs">Beginner</span>
+<span class="bg-surface-container text-on-surface-variant font-label-md text-label-md px-2 py-1 rounded-full text-xs">Aquaculture</span>
+</div>
+<div class="flex gap-1">
+<button class="text-outline hover:text-primary transition-colors p-1" title="Edit">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="text-outline hover:text-error transition-colors p-1" title="Delete">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Video Card 2 -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden group hover:shadow-md transition-shadow">
+<div class="relative h-40 bg-surface-container-high w-full overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A professional video thumbnail depicting advanced shrimp farming techniques. The image shows a close up of healthy, transparent shrimp in clear water, with overlaid digital UI elements indicating temperature and feeding schedules. Modern, clean, educational aesthetic with blue and aqua tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC7TaYWcVBXnQ5nN0wVHkNWwmLOW_rXVw5M42Wgzq0e78N9PYcMtPqEC2MsxpI_qqzmWVTI7tMP9u5gobApZYIHGwQiYLElXnbWk22nZhRCnp5F-gWj73FK9bgIgzTwPbo-Vb2L0nq4cC6iVnIBxcFyLbZSNNesjqwsCphhXK4WhjNKxqZPic56U5HBCCokjDcKPghORtW0HkpnLxkRWfqFN6KKM_6DLIjus-C20rUU_bMRHCN3rBeeQg">
+<div class="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-white text-5xl">play_circle</span>
+</div>
+<div class="absolute bottom-2 right-2 bg-black/70 text-white font-label-md text-label-md px-2 py-0.5 rounded text-xs">24:10</div>
+</div>
+<div class="p-4">
+<div class="flex justify-between items-start gap-2 mb-2">
+<h3 class="font-title-md text-title-md text-on-surface line-clamp-2">Advanced Shrimp Feeding Strategies</h3>
+<button class="text-on-surface-variant hover:text-on-surface p-1 -mr-1 rounded-full hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2 mb-4">Learn how to optimize FCR (Feed Conversion Ratio) using automated feeding systems.</p>
+<div class="flex items-center justify-between border-t border-outline-variant pt-3">
+<div class="flex gap-2">
+<span class="bg-tertiary/10 text-tertiary font-label-md text-label-md px-2 py-1 rounded-full text-xs">Advanced</span>
+<span class="bg-surface-container text-on-surface-variant font-label-md text-label-md px-2 py-1 rounded-full text-xs">Shrimp</span>
+</div>
+<div class="flex gap-1">
+<button class="text-outline hover:text-primary transition-colors p-1" title="Edit">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="text-outline hover:text-error transition-colors p-1" title="Delete">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Video Card 3 -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden group hover:shadow-md transition-shadow">
+<div class="relative h-40 bg-surface-container-high w-full overflow-hidden flex items-center justify-center bg-surface-container">
+<span class="material-symbols-outlined text-outline text-4xl">video_file</span>
+<div class="absolute inset-0 bg-black/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-white text-5xl">play_circle</span>
+</div>
+</div>
+<div class="p-4">
+<div class="flex justify-between items-start gap-2 mb-2">
+<h3 class="font-title-md text-title-md text-on-surface line-clamp-2">Disease Identification &amp; Prevention</h3>
+<button class="text-on-surface-variant hover:text-on-surface p-1 -mr-1 rounded-full hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2 mb-4">Common diseases in Tilapia and early warning signs to look out for during daily inspections.</p>
+<div class="flex items-center justify-between border-t border-outline-variant pt-3">
+<div class="flex gap-2">
+<span class="bg-surface-container text-on-surface-variant font-label-md text-label-md px-2 py-1 rounded-full text-xs">Health</span>
+</div>
+<div class="flex gap-1">
+<button class="text-outline hover:text-primary transition-colors p-1" title="Edit">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="text-outline hover:text-error transition-colors p-1" title="Delete">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Tab Content: PDF Resources -->
+<div class="hidden animate-fade-in" id="content-pdfs">
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+<div class="table-container overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant bg-surface-container-low">
+<th class="font-label-md text-label-md text-on-surface-variant py-3 px-4 font-medium uppercase tracking-wider">Resource Name</th>
+<th class="font-label-md text-label-md text-on-surface-variant py-3 px-4 font-medium uppercase tracking-wider">Category</th>
+<th class="font-label-md text-label-md text-on-surface-variant py-3 px-4 font-medium uppercase tracking-wider">Size</th>
+<th class="font-label-md text-label-md text-on-surface-variant py-3 px-4 font-medium uppercase tracking-wider">Upload Date</th>
+<th class="font-label-md text-label-md text-on-surface-variant py-3 px-4 font-medium uppercase tracking-wider text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface divide-y divide-outline-variant">
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="p-2 bg-error-container text-on-error-container rounded-lg">
+<span class="material-symbols-outlined text-[20px]">picture_as_pdf</span>
+</div>
+<div>
+<p class="font-medium">Aquaculture Best Practices 2024</p>
+<p class="text-on-surface-variant text-xs">Standard operating procedures handbook.</p>
+</div>
+</div>
+</td>
+<td class="py-3 px-4"><span class="bg-surface-container text-on-surface-variant font-label-md text-label-md px-2 py-1 rounded-full text-xs">Manuals</span></td>
+<td class="py-3 px-4 text-on-surface-variant">4.2 MB</td>
+<td class="py-3 px-4 text-on-surface-variant">Oct 12, 2023</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="text-outline hover:text-primary transition-colors p-1" title="Download">
+<span class="material-symbols-outlined text-[20px]">download</span>
+</button>
+<button class="text-outline hover:text-primary transition-colors p-1" title="Edit">
+<span class="material-symbols-outlined text-[20px]">edit</span>
+</button>
+<button class="text-outline hover:text-error transition-colors p-1" title="Delete">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="p-2 bg-error-container text-on-error-container rounded-lg">
+<span class="material-symbols-outlined text-[20px]">picture_as_pdf</span>
+</div>
+<div>
+<p class="font-medium">Monthly Feed Consumption Log Template</p>
+<p class="text-on-surface-variant text-xs">Printable tracking sheet for farmers.</p>
+</div>
+</div>
+</td>
+<td class="py-3 px-4"><span class="bg-surface-container text-on-surface-variant font-label-md text-label-md px-2 py-1 rounded-full text-xs">Templates</span></td>
+<td class="py-3 px-4 text-on-surface-variant">156 KB</td>
+<td class="py-3 px-4 text-on-surface-variant">Oct 05, 2023</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="text-outline hover:text-primary transition-colors p-1" title="Download">
+<span class="material-symbols-outlined text-[20px]">download</span>
+</button>
+<button class="text-outline hover:text-primary transition-colors p-1" title="Edit">
+<span class="material-symbols-outlined text-[20px]">edit</span>
+</button>
+<button class="text-outline hover:text-error transition-colors p-1" title="Delete">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Add Resource Modal -->
+<div class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0" id="addResourceModal">
+<!-- Backdrop -->
+<div class="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity" onclick="document.getElementById('addResourceModal').classList.add('hidden')"></div>
+<!-- Modal Content -->
+<div class="relative bg-surface-container-lowest rounded-xl shadow-lg w-full max-w-lg overflow-hidden flex flex-col max-h-[921px]">
+<!-- Header -->
+<div class="px-6 py-4 border-b border-outline-variant flex justify-between items-center bg-surface">
+<h3 class="font-title-lg text-title-lg text-on-surface">Add New Resource</h3>
+<button class="text-on-surface-variant hover:text-on-surface rounded-full p-1 hover:bg-surface-container transition-colors" onclick="document.getElementById('addResourceModal').classList.add('hidden')">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Body -->
+<div class="p-6 overflow-y-auto">
+<form class="space-y-5">
+<!-- Resource Type Selector (Pill style) -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-2">Resource Type</label>
+<div class="flex p-1 bg-surface-container-high rounded-lg gap-1">
+<button class="flex-1 py-2 bg-surface-container-lowest shadow-sm rounded-md font-label-lg text-label-lg text-on-surface flex items-center justify-center gap-2 border border-outline-variant" type="button">
+<span class="material-symbols-outlined text-[18px]">video_file</span> Video
+                            </button>
+<button class="flex-1 py-2 text-on-surface-variant hover:bg-surface-container-low rounded-md font-label-lg text-label-lg flex items-center justify-center gap-2 transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">picture_as_pdf</span> Document
+                            </button>
+</div>
+</div>
+<!-- Title -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1" for="title">Title</label>
+<input class="w-full px-4 py-2 bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary font-body-md text-body-md" id="title" placeholder="Enter resource title" type="text">
+</div>
+<!-- Description -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1" for="desc">Description (Optional)</label>
+<textarea class="w-full px-4 py-2 bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary font-body-md text-body-md" id="desc" placeholder="Brief description of the content..." rows="3"></textarea>
+</div>
+<!-- Category & Tag -->
+<div class="grid grid-cols-2 gap-4">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Category</label>
+<select class="w-full px-4 py-2 bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary font-body-md text-body-md appearance-none">
+<option>Aquaculture Basics</option>
+<option>Health &amp; Disease</option>
+<option>Farm Management</option>
+</select>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Level</label>
+<select class="w-full px-4 py-2 bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary font-body-md text-body-md appearance-none">
+<option>Beginner</option>
+<option>Intermediate</option>
+<option>Advanced</option>
+</select>
+</div>
+</div>
+<!-- File Upload Area (Dashed box) -->
+<div class="mt-4">
+<label class="block font-label-md text-label-md text-on-surface mb-1">Upload File or Provide URL</label>
+<div class="border-2 border-dashed border-outline-variant rounded-xl p-8 flex flex-col items-center justify-center text-center hover:bg-surface-container transition-colors cursor-pointer group">
+<div class="w-12 h-12 bg-primary-container/20 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-primary text-[24px]">cloud_upload</span>
+</div>
+<p class="font-title-md text-title-md text-on-surface">Click to upload or drag and drop</p>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">MP4, WebM, or YouTube URL (max. 500MB)</p>
+</div>
+</div>
+</form>
+</div>
+<!-- Footer Actions -->
+<div class="px-6 py-4 border-t border-outline-variant bg-surface flex justify-end gap-3">
+<button class="px-4 py-2 border border-outline-variant text-on-surface font-label-lg text-label-lg rounded-lg hover:bg-surface-container-high transition-colors" onclick="document.getElementById('addResourceModal').classList.add('hidden')">
+                    Cancel
+                </button>
+<button class="px-6 py-2 bg-[#1976D2] text-on-primary font-label-lg text-label-lg rounded-lg hover:bg-primary-fixed-variant transition-colors shadow-sm">
+                    Save Resource
+                </button>
+</div>
+</div>
+</div>
+<script>
+        function switchTab(tabId) {
+            // Reset all tabs
+            document.getElementById('tab-videos').classList.remove('border-primary', 'text-primary');
+            document.getElementById('tab-videos').classList.add('border-transparent', 'text-on-surface-variant');
+            document.getElementById('content-videos').classList.add('hidden');
+            
+            document.getElementById('tab-pdfs').classList.remove('border-primary', 'text-primary');
+            document.getElementById('tab-pdfs').classList.add('border-transparent', 'text-on-surface-variant');
+            document.getElementById('content-pdfs').classList.add('hidden');
+
+            // Activate selected tab
+            document.getElementById(`tab-${tabId}`).classList.remove('border-transparent', 'text-on-surface-variant');
+            document.getElementById(`tab-${tabId}`).classList.add('border-primary', 'text-primary');
+            document.getElementById(`content-${tabId}`).classList.remove('hidden');
+        }
+    </script>
+
+
+
+
+</body></html>

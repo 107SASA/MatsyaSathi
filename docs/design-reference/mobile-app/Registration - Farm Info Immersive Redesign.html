@@ -1,0 +1,328 @@
+<!DOCTYPE html><html lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Matsya Sathi - Profile Setup</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=Plus+Jakarta+Sans:wght@100..900&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "tertiary-fixed-dim": "#88d982",
+                    "surface-container": "#e8eff1",
+                    "on-tertiary": "#ffffff",
+                    "on-secondary": "#ffffff",
+                    "secondary": "#00629e",
+                    "inverse-surface": "#2a3233",
+                    "on-tertiary-fixed-variant": "#005312",
+                    "secondary-fixed": "#cfe5ff",
+                    "secondary-container": "#62b4fe",
+                    "on-surface-variant": "#3c494c",
+                    "tertiary-fixed": "#a3f69c",
+                    "surface-bright": "#f4fbfd",
+                    "error": "#ba1a1a",
+                    "background": "#f4fbfd",
+                    "primary-container": "#00bcd4",
+                    "on-secondary-fixed": "#001d34",
+                    "surface": "#f4fbfd",
+                    "surface-dim": "#d4dbdd",
+                    "outline-variant": "#bbc9cc",
+                    "on-primary-fixed-variant": "#004e59",
+                    "error-container": "#ffdad6",
+                    "on-tertiary-fixed": "#002204",
+                    "outline": "#6c797c",
+                    "on-secondary-container": "#004470",
+                    "on-tertiary-container": "#004b0f",
+                    "on-background": "#161d1e",
+                    "primary-fixed-dim": "#44d8f1",
+                    "surface-tint": "#006876",
+                    "on-primary-container": "#004650",
+                    "tertiary-container": "#6dbd69",
+                    "primary-fixed": "#a1efff",
+                    "surface-container-high": "#e2e9eb",
+                    "on-error": "#ffffff",
+                    "surface-container-lowest": "#ffffff",
+                    "surface-variant": "#dde4e6",
+                    "tertiary": "#1b6d24",
+                    "secondary-fixed-dim": "#99cbff",
+                    "on-primary-fixed": "#001f25",
+                    "on-secondary-fixed-variant": "#004a78",
+                    "on-primary": "#ffffff",
+                    "inverse-primary": "#44d8f1",
+                    "surface-container-low": "#eef5f7",
+                    "primary": "#006876",
+                    "surface-container-highest": "#dde4e6",
+                    "inverse-on-surface": "#ebf2f4",
+                    "on-surface": "#161d1e",
+                    "on-error-container": "#93000a"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "md": "16px",
+                    "sm": "12px",
+                    "xs": "4px",
+                    "base": "8px",
+                    "xl": "32px",
+                    "lg": "24px",
+                    "margin-desktop": "64px",
+                    "touch-target": "48px",
+                    "margin-mobile": "16px",
+                    "gutter": "16px"
+            },
+            "fontFamily": {
+                    "label-lg": ["Inter"],
+                    "title-lg": ["Plus Jakarta Sans"],
+                    "headline-lg-mobile": ["Plus Jakarta Sans"],
+                    "body-lg": ["Inter"],
+                    "display-lg": ["Plus Jakarta Sans"],
+                    "headline-lg": ["Plus Jakarta Sans"],
+                    "body-md": ["Inter"]
+            },
+            "fontSize": {
+                    "label-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "0.1px", "fontWeight": "600"}],
+                    "title-lg": ["22px", {"lineHeight": "28px", "fontWeight": "500"}],
+                    "headline-lg-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "600"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "display-lg": ["57px", {"lineHeight": "64px", "letterSpacing": "-0.25px", "fontWeight": "700"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .step-gradient {
+            background: linear-gradient(135deg, #44d8f1 0%, #00bcd4 100%);
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+        }
+        
+        .glass-button {
+            background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.05) 100%);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Underwater Effects */
+        .bubbles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .bubble {
+            position: absolute;
+            bottom: -20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            animation: rise 8s infinite ease-in;
+        }
+        @keyframes rise {
+            0% {
+                bottom: -20px;
+                transform: translateX(0);
+                opacity: 0;
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                bottom: 100%;
+                transform: translateX(-20px);
+                opacity: 0;
+            }
+        }
+        .light-rays.rays-effect {
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 180deg at 50% 50%, rgba(255,255,255,0) 0deg, rgba(255,255,255,0.1) 45deg, rgba(255,255,255,0) 90deg);
+            animation: rotate-rays 30s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+            mix-blend-mode: overlay;
+        }
+        @keyframes rotate-rays {
+            100% { transform: rotate(360deg); }
+        }
+        input:focus, select:focus {
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(68, 216, 241, 0.2);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-[#2BBFD4] via-[#0E7C95] to-[#084B63] text-white font-body-md min-h-screen flex flex-col relative overflow-hidden">
+<!-- Background Animated Ocean Shader -->
+<div class="absolute inset-0 z-0 pointer-events-none opacity-40 mix-blend-overlay">
+    {{DATA:ANIMATION:ANIMATION_127}}
+</div>
+<!-- Underwater Effects -->
+<div class="light-rays rays-effect"></div>
+<div class="bubbles">
+<div class="bubble" style="left: 10%; width: 10px; height: 10px; animation-duration: 6s; animation-delay: 1s;"></div>
+<div class="bubble" style="left: 30%; width: 15px; height: 15px; animation-duration: 8s; animation-delay: 3s;"></div>
+<div class="bubble" style="left: 60%; width: 8px; height: 8px; animation-duration: 5s; animation-delay: 0s;"></div>
+<div class="bubble" style="left: 80%; width: 12px; height: 12px; animation-duration: 7s; animation-delay: 2s;"></div>
+</div>
+<!-- Suppressed Shell: BottomNavBar/TopAppBar as this is a focused linear journey -->
+<main class="flex-grow flex flex-col items-center justify-center px-margin-mobile py-xl relative z-10">
+<div class="w-full max-w-[560px]">
+<!-- Header Section -->
+<div class="mb-xl text-center">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-white drop-shadow-md mb-xs">
+                    Matsya Sathi
+                </h1>
+<p class="font-body-md text-white/80 drop-shadow">Step 2 of 2: Let's set up your farm</p>
+</div>
+<!-- Progress Bar -->
+<div class="flex items-center justify-between mb-xl px-base">
+<div class="flex-1 h-1 bg-white/20 rounded-full overflow-hidden backdrop-blur-sm">
+<div class="w-full h-full step-gradient transition-all duration-700"></div>
+</div>
+<div class="mx-md flex items-center justify-center w-touch-target h-touch-target rounded-full bg-cyan-400 text-[#084B63] font-bold shadow-[0_0_15px_rgba(68,216,241,0.5)]">
+                    2
+                </div>
+<div class="flex-1 h-1 bg-white/20 rounded-full overflow-hidden backdrop-blur-sm">
+<div class="w-0 h-full step-gradient"></div>
+</div>
+</div>
+<!-- Profile Form Card -->
+<div class="glass-panel rounded-[24px] p-lg md:p-xl">
+<form class="space-y-lg">
+<!-- Species Selection -->
+<div class="space-y-xs">
+<label class="font-label-lg text-label-lg text-white/90 flex items-center gap-xs">
+<span class="material-symbols-outlined text-cyan-300 drop-shadow-sm" style="font-size: 18px;">set_meal</span>
+                            Primary Cultivation Species
+                        </label>
+<div class="grid grid-cols-2 gap-md">
+<label class="relative flex items-center justify-center p-md border-2 border-white/20 bg-white/5 backdrop-blur-sm rounded-xl cursor-pointer hover:bg-white/10 transition-all group active:scale-[0.98]">
+<input checked="" class="absolute opacity-0 peer" name="species" type="radio" value="fish">
+<div class="flex flex-col items-center text-white/80 peer-checked:text-cyan-300 transition-colors">
+<span class="material-symbols-outlined text-[32px] mb-xs">water_lux</span>
+<span class="font-label-lg text-label-lg">Fish</span>
+</div>
+<div class="absolute inset-0 border-2 border-cyan-300 rounded-xl opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity shadow-[0_0_10px_rgba(68,216,241,0.2)]"></div>
+</label>
+<label class="relative flex items-center justify-center p-md border-2 border-white/20 bg-white/5 backdrop-blur-sm rounded-xl cursor-pointer hover:bg-white/10 transition-all group active:scale-[0.98]">
+<input class="absolute opacity-0 peer" name="species" type="radio" value="shrimp">
+<div class="flex flex-col items-center text-white/80 peer-checked:text-cyan-300 transition-colors">
+<span class="material-symbols-outlined text-[32px] mb-xs">downloading</span>
+<span class="font-label-lg text-label-lg">Shrimp</span>
+</div>
+<div class="absolute inset-0 border-2 border-cyan-300 rounded-xl opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity shadow-[0_0_10px_rgba(68,216,241,0.2)]"></div>
+</label>
+</div>
+</div>
+<!-- Pond Size Input -->
+<div class="space-y-xs">
+<label class="font-label-lg text-label-lg text-white/90 flex items-center gap-xs" for="pond_size">
+<span class="material-symbols-outlined text-cyan-300 drop-shadow-sm" style="font-size: 18px;">square_foot</span>
+                            Total Pond Size
+                        </label>
+<div class="relative flex items-center">
+<input class="w-full h-touch-target px-md border-2 border-white/20 rounded-[12px] bg-white/5 backdrop-blur-sm text-white placeholder-white/40 font-body-md focus:border-cyan-300 transition-colors appearance-none" id="pond_size" placeholder="0.00" step="0.01" type="number">
+<div class="absolute right-md flex items-center gap-xs text-white/80 font-label-lg border-l border-white/20 pl-md">
+<span class="">Acres</span>
+<span class="material-symbols-outlined text-[20px]">expand_more</span>
+</div>
+</div>
+<p class="text-[12px] text-white/60 px-xs">Common units: Decimal (0.01 Acre) or Hectares</p>
+</div>
+<!-- Stocking Density -->
+<div class="space-y-xs">
+<label class="font-label-lg text-label-lg text-white/90 flex items-center gap-xs" for="density">
+<span class="material-symbols-outlined text-cyan-300 drop-shadow-sm" style="font-size: 18px;">groups</span>
+                            Stocking Density
+                        </label>
+<div class="relative">
+<input class="w-full h-touch-target px-md border-2 border-white/20 rounded-[12px] bg-white/5 backdrop-blur-sm text-white placeholder-white/40 font-body-md focus:border-cyan-300 transition-colors" id="density" placeholder="e.g., 5000" type="number">
+<div class="absolute right-md top-1/2 -translate-y-1/2 text-white/80 font-label-lg">
+                                seeds/acre
+                            </div>
+</div>
+</div>
+<!-- Decorative Divider -->
+<div class="py-sm">
+<div class="h-[1px] w-full bg-white/10"></div>
+</div>
+<!-- Action Buttons -->
+<div class="flex flex-col gap-md pt-base">
+<button class="w-full h-touch-target bg-cyan-400 text-[#084B63] rounded-full font-label-lg text-label-lg shadow-[0_4px_15px_rgba(68,216,241,0.3)] hover:bg-cyan-300 active:scale-95 transition-all duration-150 flex items-center justify-center gap-base" type="submit">
+                            Complete Profile
+                            <span class="material-symbols-outlined">arrow_forward</span>
+</button>
+<button class="w-full h-touch-target border-2 border-cyan-400 text-cyan-400 bg-white/5 backdrop-blur-sm hover:bg-cyan-400/10 rounded-full font-label-lg text-label-lg active:scale-95 transition-all duration-150" onclick="window.history.back()" type="button">
+                            Back to Personal Info
+                        </button>
+</div>
+</form>
+</div>
+<!-- Illustration & Trust Footer -->
+<div class="mt-xl flex items-center justify-center gap-xl opacity-60 grayscale hover:grayscale-0 transition-all duration-500">
+<div class="w-16 h-16 rounded-xl overflow-hidden shadow-sm border border-white/20 bg-white/5 backdrop-blur-sm">
+</div>
+</div>
+</div>
+</main>
+<!-- Micro-interaction Script -->
+<script>
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('focus', () => {
+                input.parentElement.classList.add('scale-[1.01]');
+                input.parentElement.classList.transition = 'transform 0.2s ease';
+            });
+            input.addEventListener('blur', () => {
+                input.parentElement.classList.remove('scale-[1.01]');
+            });
+        });
+
+        // Prevention of accidental form submission for demo
+        document.querySelector('form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.innerHTML = '<span class="material-symbols-outlined animate-spin">progress_activity</span> Setting up farm...';
+            btn.classList.add('opacity-80');
+            setTimeout(() => {
+                alert('Profile Created! Navigating to your dashboard...');
+                btn.innerHTML = 'Profile Created! <span class="material-symbols-outlined">check_circle</span>';
+                btn.classList.replace('bg-cyan-400', 'bg-tertiary-fixed-dim');
+            }, 1500);
+        });
+    </script>
+
+
+<div class="w-full flex justify-center pb-xl pt-md opacity-60">
+    
+</div></body></html>

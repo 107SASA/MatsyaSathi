@@ -1,0 +1,27 @@
+# Gitleaks configuration for the Matsya Sathi monorepo.
+# Extends the upstream default ruleset, then adds project-specific allowlists.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Project allowlist - non-secret placeholders only"
+
+paths = [
+  '''.*\.example$''',
+  '''.*\.md$''',
+  '''(^|/)node_modules/''',
+  '''(^|/)dist/''',
+  '''(^|/)coverage/''',
+  '''(^|/)\.husky/''',
+]
+
+# Specific placeholder / local-dev values that are safe to commit.
+# Keep these tight - a broad pattern here can mask a real secret.
+regexes = [
+  '''change-me-to-a-long-random-secret''',
+  '''change-me-to-a-[a-z-]+''',
+  '''<your-[a-z-]+>''',
+  # docker-compose LOCAL dev credentials only (see docker-compose.yml) - not real
+  '''postgres://matsya:matsya@localhost''',
+  '''\bminioadmin\b''',
+]

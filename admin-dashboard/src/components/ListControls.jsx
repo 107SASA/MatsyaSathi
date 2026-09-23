@@ -1,0 +1,81 @@
+import { useEffect, useRef, useState } from 'react';
+
+import Button from './Button.jsx';
+import Icon from './Icon.jsx';
+import SearchInput from './SearchInput.jsx';
+
+/**
+ * Search + a single Filters button. Extra filters live in the popover so the
+ * list header stays uncluttered (Farmers / Doctors).
+ */
+export default function ListControls({
+  search,
+  onSearch,
+  searchPlaceholder = 'Search…',
+  filterCount = 0,
+  onReset,
+  children,
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDoc = (e) => {
+      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="mb-lg flex flex-wrap items-center gap-3">
+      <SearchInput
+        value={search}
+        onChange={onSearch}
+        placeholder={searchPlaceholder}
+        className="min-w-[220px] flex-1 sm:max-w-md"
+      />
+      <div className="relative" ref={rootRef}>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-label-md font-medium text-on-surface hover:bg-surface-container-low"
+        >
+          <Icon name="filter_list" size={18} />
+          Filters
+          {filterCount > 0 ? (
+            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] text-on-primary">
+              {filterCount}
+            </span>
+          ) : null}
+        </button>
+        {open ? (
+          <div className="absolute right-0 z-20 mt-2 w-80 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-lg">
+            <div className="space-y-3">{children}</div>
+            {filterCount > 0 && onReset ? (
+              <Button
+                variant="ghost"
+                icon="refresh"
+                className="mt-3 w-full"
+                onClick={() => {
+                  onReset();
+                  setOpen(false);
+                }}
+              >
+                Reset filters
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}

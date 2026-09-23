@@ -1,0 +1,18 @@
+# Matsya Sathi pre-commit checks.
+# 1. Secret scanning on staged changes (fails closed - see scripts/gitleaks.mjs).
+# 2. Dependency audit for each workspace with a lockfile (high/critical only).
+
+echo "• gitleaks: scanning staged changes for secrets…"
+node scripts/gitleaks.mjs protect --staged || exit 1
+
+for pkg in backend admin-dashboard; do
+  if [ -f "$pkg/package-lock.json" ]; then
+    echo "• npm audit: $pkg (high/critical)…"
+    npm --prefix "$pkg" audit --audit-level=high || {
+      echo "  ✗ $pkg has high/critical advisories. Run 'npm --prefix $pkg audit' and fix before committing."
+      exit 1
+    }
+  fi
+done
+
+echo "✓ pre-commit checks passed"

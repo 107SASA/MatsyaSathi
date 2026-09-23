@@ -1,0 +1,335 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Matsya Sathi - Profile Setup</title>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Theme Configuration -->
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                "tertiary-fixed-dim": "#88d982",
+                "surface-container": "#1d2325",
+                "on-tertiary": "#ffffff",
+                "on-secondary": "#ffffff",
+                "secondary": "#00629e",
+                "inverse-surface": "#e0e3e4",
+                "on-tertiary-fixed-variant": "#005312",
+                "secondary-fixed": "#cfe5ff",
+                "secondary-container": "#62b4fe",
+                "on-surface-variant": "#a7abae",
+                "tertiary-fixed": "#a3f69c",
+                "surface-bright": "#353a3d",
+                "error": "#ffb4ab",
+                "background": "#0f1417",
+                "primary-container": "#00bcd4",
+                "on-secondary-fixed": "#001d34",
+                "surface": "#0f1417",
+                "surface-dim": "#0f1417",
+                "outline-variant": "#414749",
+                "on-primary-fixed-variant": "#004e59",
+                "error-container": "#93000a",
+                "on-tertiary-fixed": "#002204",
+                "outline": "#8b9194",
+                "on-secondary-container": "#004470",
+                "on-tertiary-container": "#004b0f",
+                "on-background": "#e0e3e4",
+                "primary-fixed-dim": "#44d8f1",
+                "surface-tint": "#44d8f1",
+                "on-primary-container": "#004650",
+                "tertiary-container": "#6dbd69",
+                "primary-fixed": "#a1efff",
+                "surface-container-high": "#272d2f",
+                "on-error": "#690005",
+                "surface-container-lowest": "#0a0f12",
+                "surface-variant": "#414749",
+                "tertiary": "#1b6d24",
+                "secondary-fixed-dim": "#99cbff",
+                "on-primary-fixed": "#001f25",
+                "on-secondary-fixed-variant": "#004a78",
+                "on-primary": "#00363d",
+                "inverse-primary": "#006876",
+                "surface-container-low": "#171c1f",
+                "primary": "#44d8f1",
+                "surface-container-highest": "#32383a",
+                "inverse-on-surface": "#2d3133",
+                "on-surface": "#e0e3e4",
+                "on-error-container": "#ffdad6"
+            },
+            "borderRadius": {
+                "DEFAULT": "0.5rem",
+                "lg": "0.5rem",
+                "xl": "0.75rem",
+                "full": "9999px"
+            },
+            "spacing": {
+                "md": "16px",
+                "sm": "12px",
+                "xs": "4px",
+                "base": "8px",
+                "xl": "32px",
+                "lg": "24px",
+                "margin-desktop": "64px",
+                "touch-target": "48px",
+                "margin-mobile": "16px",
+                "gutter": "16px"
+            },
+            "fontFamily": {
+                "label-lg": ["Manrope"],
+                "title-lg": ["Manrope"],
+                "headline-lg-mobile": ["Manrope"],
+                "body-lg": ["Manrope"],
+                "display-lg": ["Manrope"],
+                "headline-lg": ["Manrope"],
+                "body-md": ["Manrope"]
+            },
+            "fontSize": {
+                "label-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "0.1px", "fontWeight": "600"}],
+                "title-lg": ["22px", {"lineHeight": "28px", "fontWeight": "500"}],
+                "headline-lg-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "600"}],
+                "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                "display-lg": ["57px", {"lineHeight": "64px", "letterSpacing": "-0.25px", "fontWeight": "700"}],
+                "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "600"}],
+                "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            font-family: 'Manrope', sans-serif;
+            color: #e0e3e4;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        /* Premium Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+        }
+        /* Custom radio segmented picker styling */
+        .segmented-picker input:checked + label {
+            background-color: #00bcd4;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 188, 212, 0.2);
+            border-radius: 0.5rem;
+        }
+        
+        /* Underwater Effects */
+        .bubbles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .bubble {
+            position: absolute;
+            bottom: -20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            animation: rise 8s infinite ease-in;
+        }
+        @keyframes rise {
+            0% {
+                bottom: -20px;
+                transform: translateX(0);
+                opacity: 0;
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                bottom: 100%;
+                transform: translateX(-20px);
+                opacity: 0;
+            }
+        }
+        .light-rays {
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 180deg at 50% 50%, rgba(255,255,255,0) 0deg, rgba(255,255,255,0.1) 45deg, rgba(255,255,255,0) 90deg);
+            animation: rotate-rays 30s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+            mix-blend-mode: overlay;
+        }
+        @keyframes rotate-rays {
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-[#2BBFD4] via-[#0E7C95] to-[#084B63] text-white min-h-screen flex flex-col items-center relative overflow-x-hidden">
+<!-- Underwater Effects -->
+<div class="light-rays"></div>
+<div class="bubbles">
+<div class="bubble" style="left: 10%; width: 10px; height: 10px; animation-duration: 6s; animation-delay: 1s;"></div>
+<div class="bubble" style="left: 30%; width: 15px; height: 15px; animation-duration: 8s; animation-delay: 3s;"></div>
+<div class="bubble" style="left: 60%; width: 8px; height: 8px; animation-duration: 5s; animation-delay: 0s;"></div>
+<div class="bubble" style="left: 80%; width: 12px; height: 12px; animation-duration: 7s; animation-delay: 2s;"></div>
+</div>
+<!-- Top AppBar -->
+<header class="w-full top-0 sticky z-50 flex items-center justify-between px-margin-mobile h-touch-target bg-transparent">
+<div class="flex items-center gap-2">
+
+<button class="w-touch-target h-touch-target flex items-center justify-center text-white hover:bg-white/10 rounded-full transition-colors active:scale-95 duration-150 backdrop-blur-sm"><span class="material-symbols-outlined">arrow_back</span></button><span class="font-headline-lg-mobile text-white drop-shadow-md tracking-tight">Matsya Sathi</span>
+</div>
+<span class="font-label-lg text-white/80">Step 1 of 2</span>
+</header>
+<main class="flex-grow w-full max-w-md px-margin-mobile py-xl flex flex-col relative z-10">
+<!-- Hero Section -->
+<section class="mb-xl text-center text-shadow-sm">
+<div class="inline-flex items-center justify-center w-20 h-20 bg-white/20 text-white rounded-full mb-lg shadow-lg backdrop-blur-sm border border-white/30">
+<span class="material-symbols-outlined !text-4xl" style="font-variation-settings: &quot;FILL&quot; 1;">person_add</span>
+</div>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-white mb-xs drop-shadow-md">Welcome, Farmer</h2>
+<p class="font-body-md text-body-md text-white/80 drop-shadow">Let's set up your profile to start managing your ponds and health logs.</p>
+</section>
+<!-- Profile Form Card -->
+<div class="glass-panel rounded-[24px] p-lg">
+<form class="space-y-lg" id="registrationForm">
+<!-- Full Name -->
+<div class="space-y-xs">
+<label class="font-label-lg text-label-lg text-white/90 block px-xs" for="full_name">Full Name</label>
+<div class="relative">
+<input class="w-full h-touch-target rounded-xl border border-white/20 bg-white/10 px-md focus:border-white focus:ring-0 outline-none transition-all font-body-md text-body-md text-white placeholder-white/50" id="full_name" placeholder="e.g. Ramesh Kumar" type="text">
+<span class="material-symbols-outlined absolute right-md top-1/2 -translate-y-1/2 text-white/60">person</span>
+</div>
+<p class="text-[12px] text-white/60 px-xs">Use the name associated with your fishing license.</p>
+</div>
+<!-- Gender Segmented Picker -->
+<div class="space-y-xs">
+<label class="font-label-lg text-label-lg text-white/90 block px-xs">Gender</label>
+<div class="flex p-1 bg-white/5 rounded-xl segmented-picker border border-white/20 backdrop-blur-sm">
+<div class="flex-1">
+<input checked="" class="hidden" id="male" name="gender" type="radio" value="male">
+<label class="flex items-center justify-center h-10 rounded-lg cursor-pointer transition-all font-label-lg text-label-lg text-white/80 hover:text-white" for="male">
+                                Male
+                            </label>
+</div>
+<div class="flex-1">
+<input class="hidden" id="female" name="gender" type="radio" value="female">
+<label class="flex items-center justify-center h-10 rounded-lg cursor-pointer transition-all font-label-lg text-label-lg text-white/80 hover:text-white" for="female">
+                                Female
+                            </label>
+</div>
+<div class="flex-1">
+<input class="hidden" id="other" name="gender" type="radio" value="other">
+<label class="flex items-center justify-center h-10 rounded-lg cursor-pointer transition-all font-label-lg text-label-lg text-white/80 hover:text-white" for="other">
+                                Other
+                            </label>
+</div>
+</div>
+</div>
+<!-- Location Grid -->
+<div class="grid grid-cols-1 gap-lg">
+<!-- State -->
+<div class="space-y-xs">
+<label class="font-label-lg text-label-lg text-white/90 block px-xs" for="state">State</label>
+<div class="relative">
+<select class="w-full h-touch-target rounded-xl border border-white/20 bg-white/10 px-md focus:border-white focus:ring-0 outline-none transition-all font-body-md text-body-md text-white appearance-none [&amp;&gt;option]:text-black" id="state">
+<option disabled="" selected="" value="">Select State</option>
+<option value="andhra">Andhra Pradesh</option>
+<option value="odisha">Odisha</option>
+<option value="west-bengal">West Bengal</option>
+<option value="gujarat">Gujarat</option>
+</select>
+<span class="material-symbols-outlined absolute right-md top-1/2 -translate-y-1/2 text-white/60 pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- District -->
+<div class="space-y-xs">
+<label class="font-label-lg text-label-lg text-white/90 block px-xs" for="district">District</label>
+<div class="relative">
+<select class="w-full h-touch-target rounded-xl border border-white/20 bg-white/10 px-md focus:border-white focus:ring-0 outline-none transition-all font-body-md text-body-md text-white appearance-none [&amp;&gt;option]:text-black" id="district">
+<option disabled="" selected="" value="">Select District</option>
+<option value="district1">Puri</option>
+<option value="district2">Ganjam</option>
+<option value="district3">East Godavari</option>
+</select>
+<span class="material-symbols-outlined absolute right-md top-1/2 -translate-y-1/2 text-white/60 pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Village -->
+<div class="space-y-xs">
+<label class="font-label-lg text-label-lg text-white/90 block px-xs" for="village">Village / Locality</label>
+<div class="relative">
+<input class="w-full h-touch-target rounded-xl border border-white/20 bg-white/10 px-md focus:border-white focus:ring-0 outline-none transition-all font-body-md text-body-md text-white placeholder-white/50" id="village" placeholder="Enter village name" type="text">
+<span class="material-symbols-outlined absolute right-md top-1/2 -translate-y-1/2 text-white/60">location_on</span>
+</div>
+</div>
+</div>
+<!-- Next Button -->
+<button class="w-full h-touch-target mt-lg bg-primary-container text-white rounded-full font-label-lg text-label-lg flex items-center justify-center gap-base shadow-[0_4px_15px_rgba(0,188,212,0.4)] active:scale-95 transition-transform" onclick="window.location.reload()" type="button">
+<span class="">Next: Business Details</span>
+<span class="material-symbols-outlined">arrow_forward</span>
+</button>
+</form>
+</div>
+<!-- Trust Footer -->
+<div class="mt-xl text-center space-y-md">
+<div class="flex items-center justify-center gap-xs text-white/70">
+<span class="material-symbols-outlined !text-sm" style="font-variation-settings: &quot;FILL&quot; 1;">verified_user</span>
+<span class="text-[12px] font-medium">Secure &amp; Private Data Storage</span>
+</div>
+<div class="flex justify-center gap-md opacity-30">
+<!-- Visual placeholders for government or industry logos -->
+<div class="w-12 h-6 bg-white rounded-sm"></div>
+<div class="w-12 h-6 bg-white rounded-sm"></div>
+<div class="w-12 h-6 bg-white rounded-sm"></div>
+</div>
+</div>
+</main>
+<script>
+        // Simple Micro-interaction: Active field highlight
+        document.querySelectorAll('input, select').forEach(element => {
+            if(element.type !== 'radio') {
+                element.addEventListener('focus', () => {
+                    element.parentElement.classList.add('scale-[1.01]');
+                    element.parentElement.classList.add('shadow-lg');
+                    element.parentElement.style.transition = 'all 0.2s ease-in-out';
+                });
+                element.addEventListener('blur', () => {
+                    element.parentElement.classList.remove('scale-[1.01]');
+                    element.parentElement.classList.remove('shadow-lg');
+                });
+            }
+        });
+
+        // Dynamic helper text for District based on State
+        const stateSelect = document.getElementById('state');
+        const districtSelect = document.getElementById('district');
+        
+        stateSelect.addEventListener('change', () => {
+            // In a real app, this would filter districts
+            districtSelect.classList.add('ring-2', 'ring-primary-container');
+            setTimeout(() => districtSelect.classList.remove('ring-2', 'ring-primary-container'), 1000);
+        });
+    </script>
+
+
+</body></html>
