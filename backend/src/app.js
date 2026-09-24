@@ -24,6 +24,7 @@ import adminAlertsRouter from './modules/admin-alerts/admin-alerts.routes.js';
 import farmerIssuesRouter from './modules/farmer-issues/farmer-issues.routes.js';
 import reportsRouter from './modules/reports/reports.routes.js';
 import geoRouter from './modules/geo/geo.routes.js';
+import uploadsRouter from './modules/uploads/uploads.routes.js';
 
 export function createApp() {
   const app = express();
@@ -119,6 +120,7 @@ export function createApp() {
   app.use('/farmer-issues', farmerIssuesRouter);
   app.use('/reports', reportsRouter);
   app.use('/geo', geoRouter);
+  app.use('/uploads', uploadsRouter);
 
   app.use(notFound);
   app.use(errorHandler);

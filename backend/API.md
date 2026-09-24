@@ -30,6 +30,12 @@ list responses are `{ items, page, pageSize, total, totalPages }`. `requireAdmin
 | PATCH | `/doctors/:id` | admin | partial; `categoryIds` replaces the set |
 | PATCH | `/doctors/:id/{activate,deactivate}` | admin | toggle `isActive` |
 
+## Uploads — `/uploads`
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| POST | `/uploads/doctor-photo` | admin | `multipart/form-data`, field `file` (jpeg/png/webp, ≤`MAX_UPLOAD_MB`). Returns `{ url }` — use it as `photoUrl` in `POST/PATCH /doctors`. |
+| POST | `/uploads/farmer-photo` | farmer | same as above; returns `{ url }` for `photoUrl` in `PATCH /farmers/me`. |
+
 ## Categories — `/categories`
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |

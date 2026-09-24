@@ -5,10 +5,11 @@ import { config } from '../config/env.js';
 import { badRequest } from './httpError.js';
 
 // ===========================================================================
-// TODO(uploads): no route accepts file uploads yet. Before wiring one up
-// (pond images for farmers, registration / qualification documents for
-// doctors) the following are BUSINESS DECISIONS that must be signed off and
-// then encoded here + in the storage layer:
+// See src/modules/uploads for the routes that accept files (doctor / farmer
+// profile photos, via src/lib/spaces.js). POND_IMAGE and DOCTOR_DOC are
+// reserved kinds for features not built yet — before wiring those up, the
+// following are BUSINESS DECISIONS that must be signed off and then encoded
+// here + in the storage layer:
 //
 //   - Per-feature max size (currently a single MAX_UPLOAD_MB env ceiling).
 //   - Exactly which content types each feature accepts (see the allow-lists
@@ -16,8 +17,8 @@ import { badRequest } from './httpError.js';
 //   - Retention / deletion policy for documents containing PII.
 //   - Whether an AV / malware scan (e.g. ClamAV) runs before the object is
 //     marked usable — recommended for doctor documents.
-//   - Bucket layout + lifecycle rules in MinIO/S3, and whether objects are
-//     served via time-limited signed URLs (they must be — never public).
+//   - Whether those objects are served publicly or via time-limited signed
+//     URLs (profile photos below are public; PII documents should not be).
 //
 // What IS already decided and enforced by this module:
 //   - MIME type is verified from the file's magic bytes, NOT from the
@@ -48,6 +49,10 @@ export const UPLOAD_KINDS = Object.freeze({
   POND_IMAGE: { allow: ['image/jpeg', 'image/png', 'image/webp'] },
   // Doctor registration / qualification documents.
   DOCTOR_DOC: { allow: ['image/jpeg', 'image/png', 'application/pdf'] },
+  // Doctor profile photo, uploaded by an admin.
+  DOCTOR_PHOTO: { allow: ['image/jpeg', 'image/png', 'image/webp'] },
+  // Farmer profile photo, uploaded by the farmer themself.
+  FARMER_PHOTO: { allow: ['image/jpeg', 'image/png', 'image/webp'] },
 });
 
 /**

@@ -36,8 +36,16 @@ const envSchema = z.object({
   UPSTASH_REDIS_REST_URL: z.string().trim().optional().default(''),
   UPSTASH_REDIS_REST_TOKEN: z.string().trim().optional().default(''),
 
+  // S3-compatible object storage (DigitalOcean Spaces in prod, MinIO in dev).
   S3_ENDPOINT: z.string().url('S3_ENDPOINT must be a valid URL'),
+  S3_REGION: z.string().trim().min(1).default('us-east-1'),
   S3_BUCKET: z.string().min(1, 'S3_BUCKET is required'),
+  S3_ACCESS_KEY_ID: z.string().trim().optional().default(''),
+  S3_SECRET_ACCESS_KEY: z.string().trim().optional().default(''),
+  // Public base URL objects are served from, when it differs from
+  // S3_ENDPOINT (e.g. a Spaces CDN endpoint). Falls back to
+  // "<bucket>.<endpoint-host>" when unset.
+  S3_PUBLIC_URL: z.string().url().optional().default(''),
 
   // Server-side ceiling for any future file upload (pond images, doctor docs).
   // Enforced in code, not just trusted from the client. See src/lib/fileUpload.js.
@@ -85,7 +93,23 @@ const envSchema = z.object({
       }
     }
 
+    if (!env.S3_ACCESS_KEY_ID !== !env.S3_SECRET_ACCESS_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['S3_ACCESS_KEY_ID'],
+        message: 'S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must be set together.',
+      });
+    }
+
     if (env.NODE_ENV !== 'production') return;
+
+    if (!env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['S3_ACCESS_KEY_ID'],
+        message: 'S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are required in production (photo uploads).',
+      });
+    }
 
     // Mock OTP prints the code + phone number to the logs - never in production.
     if (env.OTP_MODE === 'mock') {
@@ -148,7 +172,11 @@ export const config = Object.freeze({
   ),
   s3: Object.freeze({
     endpoint: env.S3_ENDPOINT,
+    region: env.S3_REGION,
     bucket: env.S3_BUCKET,
+    accessKeyId: env.S3_ACCESS_KEY_ID,
+    secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+    publicUrl: env.S3_PUBLIC_URL || '',
   }),
   uploads: Object.freeze({
     maxBytes: env.MAX_UPLOAD_MB * 1024 * 1024,

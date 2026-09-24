@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Screen } from "../../components/Screen";
 import { AppBar } from "../../components/AppBar";
@@ -11,6 +12,7 @@ import { Button } from "../../components/Button";
 import { Avatar } from "../../components/Avatar";
 import { useMutation } from "../../hooks/useMutation";
 import { updateMyProfile } from "../../api/farmers";
+import { uploadFarmerPhoto } from "../../api/uploads";
 import { useAuthStore, type Gender } from "../../store/auth";
 import { POND_UNITS, fromStoredAcres, toStoredAcres, type PondUnitId } from "../../lib/pondUnits";
 import type { ProfileStackParamList } from "../../navigation/types";
@@ -43,6 +45,45 @@ export function EditProfileScreen({ navigation }: Props) {
   const [pondSize, setPondSize] = useState(fromStoredAcres(profile.pondSize, unit));
   const [density, setDensity] = useState(String(profile.stockingDensity));
   const [submitted, setSubmitted] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+
+  const pickAndUploadPhoto = async () => {
+    setUploadError("");
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      setUploadError("Photo library permission is required to choose a photo.");
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+    const asset = result.canceled ? undefined : result.assets[0];
+    if (!asset) return;
+
+    setUploading(true);
+    try {
+      const { url } = await uploadFarmerPhoto({
+        uri: asset.uri,
+        name: asset.fileName || `photo-${Date.now()}.jpg`,
+        type: asset.mimeType || "image/jpeg",
+      });
+      setPhotoUrl(url);
+      // Attach it to the profile straight away. The preview swaps to the new
+      // photo the moment the upload finishes, which reads as "saved" — leaving
+      // it to depend on a separate "Save changes" press silently lost it.
+      setProfile(await updateMyProfile({ photoUrl: url }));
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : "Upload failed. Please try again.",
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const num = (s: string) => Number(s.replace(/[^\d.]/g, ""));
   const pondAcres = toStoredAcres(pondSize, unit);
@@ -71,9 +112,16 @@ export function EditProfileScreen({ navigation }: Props) {
   );
 
   const fe = save.fieldErrors;
+  const [formError, setFormError] = useState("");
   const onSave = () => {
     setSubmitted(true);
-    if (name.trim().length < 2 || !locationOk || pondAcres <= 0 || num(density) <= 0) return;
+    if (name.trim().length < 2 || !locationOk || pondAcres <= 0 || num(density) <= 0) {
+      // Without this the button is a silent no-op — nothing saves and nothing
+      // tells the user why.
+      setFormError("Please complete the highlighted fields before saving.");
+      return;
+    }
+    setFormError("");
     save.run();
   };
 
@@ -89,19 +137,31 @@ export function EditProfileScreen({ navigation }: Props) {
           size={96}
           rounded="full"
         />
-        <Text className="font-label text-xs text-white/70">Optional profile photo</Text>
+        <Button
+          label={uploading ? "Uploading…" : "Choose photo from device"}
+          variant="outline"
+          icon="add-a-photo"
+          loading={uploading}
+          onPress={pickAndUploadPhoto}
+          fullWidth={false}
+        />
+        {uploadError ? (
+          <Text className="font-label text-sm text-error">{uploadError}</Text>
+        ) : (
+          <Text className="font-label text-xs text-white/70">Optional profile photo</Text>
+        )}
       </GlassCard>
 
       <GlassCard className="mt-lg gap-lg p-lg" strong>
         <Field
-          label="Profile photo (Google Drive link)"
+          label="Profile photo URL"
           value={photoUrl}
           onChangeText={setPhotoUrl}
           icon="link"
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder="https://drive.google.com/file/d/…"
-          helper="Paste a Drive share link (Anyone with the link). Leave blank to keep initials."
+          placeholder="https://…"
+          helper="Set automatically after choosing a photo above, or paste a Drive share link."
           error={fe.photoUrl}
         />
         <Field label="Full Name" value={name} onChangeText={setName} error={fe.name} />
@@ -144,6 +204,10 @@ export function EditProfileScreen({ navigation }: Props) {
           suffix="seeds/acre"
           error={fe.stockingDensity}
         />
+
+        {formError ? (
+          <Text className="font-label text-sm text-error">{formError}</Text>
+        ) : null}
 
         {save.error && Object.keys(fe).length === 0 ? (
           <Text className="font-label text-sm text-error">{save.error.message}</Text>

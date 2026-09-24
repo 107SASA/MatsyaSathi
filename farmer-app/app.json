@@ -43,7 +43,15 @@
           "imageWidth": 180
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-file-system",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Matsya Sathi needs access to your photos so you can set a profile picture.",
+          "cameraPermission": "Matsya Sathi needs access to your camera so you can take a profile picture."
+        }
+      ]
     ],
     "extra": {
       "//": "Official Matsya Sathi WhatsApp number, E.164 digits only (country code + number, no +). Placeholder until the real business line is provisioned; override per-build with EXPO_PUBLIC_SUPPORT_WHATSAPP.",

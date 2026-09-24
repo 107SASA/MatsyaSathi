@@ -47,7 +47,9 @@ export function OtpInput({ length = 6, value, onChange, error }: OtpInputProps) 
   };
 
   return (
-    <View className="flex-row justify-between">
+    // w-full is load-bearing: the parent card centres its children, which would
+    // otherwise shrink this row to its content width and close up the gaps.
+    <View className="w-full flex-row justify-between gap-2">
       {digits.map((digit, i) => (
         <TextInput
           key={i}
@@ -62,10 +64,12 @@ export function OtpInput({ length = 6, value, onChange, error }: OtpInputProps) 
           returnKeyType="done"
           selectTextOnFocus
           style={{
-            width: 46,
+            // Reference: `w-full h-14` per cell — cells share the row evenly
+            // rather than each taking a fixed width.
+            flex: 1,
             height: 56,
             textAlign: "center",
-            fontSize: 22,
+            fontSize: 20,
             fontFamily: "PlusJakartaSans_600SemiBold",
             color: ocean.text,
             borderRadius: 12,

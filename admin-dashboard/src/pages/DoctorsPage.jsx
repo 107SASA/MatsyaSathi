@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { api } from '../lib/api.js';
@@ -7,6 +7,7 @@ import { useMutation } from '../hooks/useMutation.js';
 import { useCategoryOptions } from '../hooks/useReferenceData.js';
 import { validateDoctor } from '../validation/doctor.js';
 import { formatPhone } from '../lib/format.js';
+import { getApiErrorMessage } from '../lib/apiError.js';
 import Avatar from '../components/Avatar.jsx';
 import Button from '../components/Button.jsx';
 import ChipsInput from '../components/ChipsInput.jsx';
@@ -59,14 +60,37 @@ function DoctorFormModal({ open, onClose, doctor, categoryOptions, onSaved }) {
     isEdit ? api.patch(`/doctors/${doctor.id}`, payload) : api.post('/doctors', payload),
   );
 
+  const fileInputRef = useRef(null);
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+
   useEffect(() => {
     if (open) {
       setValues(toForm(doctor));
       setErrors({});
+      setUploadError('');
       save.reset();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, doctor]);
+
+  const uploadPhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // allow re-selecting the same file later
+    if (!file) return;
+    setUploadError('');
+    setUploadBusy(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const { data } = await api.post('/uploads/doctor-photo', formData);
+      setValues((v) => ({ ...v, photoUrl: data.url }));
+    } catch (err) {
+      setUploadError(getApiErrorMessage(err, 'Upload failed. Please try again.'));
+    } finally {
+      setUploadBusy(false);
+    }
+  };
 
   const set = (k) => (e) =>
     setValues((v) => ({ ...v, [k]: e?.target ? e.target.value : e }));
@@ -179,12 +203,36 @@ function DoctorFormModal({ open, onClose, doctor, categoryOptions, onSaved }) {
             <option value="REJECTED">Rejected</option>
           </SelectField>
         </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-label-md font-medium text-on-surface">Photo</label>
+          <div className="flex items-center gap-3">
+            <Avatar name={values.name || 'Doctor'} src={values.photoUrl || undefined} size={56} />
+            <Button
+              type="button"
+              variant="secondary"
+              icon="upload"
+              busy={uploadBusy}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {uploadBusy ? 'Uploading…' : 'Upload from device'}
+            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={uploadPhoto}
+            />
+          </div>
+          {uploadError && <p className="text-label-md text-error">{uploadError}</p>}
+        </div>
         <TextField
           label="Photo URL"
           value={values.photoUrl}
           onChange={set('photoUrl')}
           error={fieldError('photoUrl')}
-          placeholder="https://… (Drive or Dropbox share links work)"
+          hint="Set automatically after an upload, or paste a Drive/Dropbox share link."
+          placeholder="https://…"
         />
         <TextAreaField label="About" value={values.about} onChange={set('about')} error={fieldError('about')} />
         <ChipsInput
