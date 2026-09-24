@@ -12,7 +12,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "in.matsyasathi.farmer",
       "infoPlist": {
-        "LSApplicationQueriesSchemes": ["whatsapp"],
+        "LSApplicationQueriesSchemes": [
+          "whatsapp"
+        ],
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         }
@@ -27,7 +29,13 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.INTERNET",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -55,7 +63,11 @@
     ],
     "extra": {
       "//": "Official Matsya Sathi WhatsApp number, E.164 digits only (country code + number, no +). Placeholder until the real business line is provisioned; override per-build with EXPO_PUBLIC_SUPPORT_WHATSAPP.",
-      "supportWhatsApp": "910000000000"
-    }
+      "supportWhatsApp": "910000000000",
+      "eas": {
+        "projectId": "b37b53e5-c835-488d-ad66-9877f5380160"
+      }
+    },
+    "owner": "matsyasathis-team"
   }
 }
