@@ -20,8 +20,10 @@ const GENDERS: { label: string; value: Gender }[] = [
   { label: "Other", value: "OTHER" },
 ];
 
-export function ProfileSetupStep1Screen({ navigation }: Props) {
-  const [name, setName] = useState("");
+export function ProfileSetupStep1Screen({ navigation, route }: Props) {
+  // Pre-filled from the imported roster when this number is on it; the farmer
+  // can still edit it, and every other step is unchanged.
+  const [name, setName] = useState(route.params?.prefillName ?? "");
   const [gender, setGender] = useState<Gender>("MALE");
   const [location, setLocation] = useState({ state: "", district: "", village: "" });
   const [locationOk, setLocationOk] = useState(false);

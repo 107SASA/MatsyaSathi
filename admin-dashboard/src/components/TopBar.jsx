@@ -77,24 +77,6 @@ export default function TopBar() {
 
   return (
     <header className="fixed right-0 top-0 z-30 flex h-16 w-[calc(100%-280px)] items-center justify-between border-b border-outline-variant bg-surface px-xl">
-      <div className="relative hidden w-72 items-center md:flex">
-        <Icon
-          name="search"
-          size={18}
-          className="pointer-events-none absolute left-3 text-on-surface-variant"
-        />
-        <input
-          type="text"
-          placeholder="Search…"
-          className="w-full rounded-full border border-outline-variant bg-surface-container-lowest py-1.5 pl-10 pr-4 text-body-md text-on-surface outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && e.currentTarget.value.trim()) {
-              navigate(`/farmers?q=${encodeURIComponent(e.currentTarget.value.trim())}`);
-            }
-          }}
-        />
-      </div>
-
       <div className="ml-auto flex items-center gap-4">
         <div className="relative" ref={panelRef}>
           <button

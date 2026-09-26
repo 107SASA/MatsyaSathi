@@ -8,7 +8,7 @@ list responses are `{ items, page, pageSize, total, totalPages }`. `requireAdmin
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |
 | POST | `/auth/otp/request` | — | farmer OTP request |
-| POST | `/auth/otp/verify` | — | farmer OTP verify → token pair |
+| POST | `/auth/otp/verify` | — | farmer OTP verify → token pair. `registered` says whether a Farmer row exists; when it does not, `prefillName` carries the name from the imported roster (`FarmerContact`) so onboarding can pre-fill it, or `null`. |
 | POST | `/auth/admin/login` | — | `{ email, password }` → `{ accessToken, refreshToken, admin }` |
 | POST | `/auth/token/refresh` | — | `{ refreshToken }` → new pair |
 | GET | `/auth/me` | any token | `{ user: { id, role, email? } }` |
@@ -20,6 +20,7 @@ list responses are `{ items, page, pageSize, total, totalPages }`. `requireAdmin
 | GET | `/farmers` | admin | `q, state, district, blocked, page, pageSize` |
 | GET | `/farmers/:id` | admin | includes `_count.enquiries` |
 | PATCH | `/farmers/:id/block` | admin | `{ blocked: boolean }` |
+| DELETE | `/farmers/:id` | admin | 204; permanently deletes the profile and linked activity |
 
 ## Doctors — `/doctors`
 | Method | Path | Auth | Notes |
@@ -29,6 +30,7 @@ list responses are `{ items, page, pageSize, total, totalPages }`. `requireAdmin
 | POST | `/doctors` | admin | `name, qualification, registrationNumber, experienceYears, about?, photoUrl?, languages?, categoryIds?` |
 | PATCH | `/doctors/:id` | admin | partial; `categoryIds` replaces the set |
 | PATCH | `/doctors/:id/{activate,deactivate}` | admin | toggle `isActive` |
+| DELETE | `/doctors/:id` | admin | 204; permanently deletes the profile, specializations, enquiries, and ratings |
 
 ## Uploads — `/uploads`
 | Method | Path | Auth | Notes |

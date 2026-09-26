@@ -7,6 +7,7 @@ import {
   createFarmerProfileSchema,
   updateFarmerProfileSchema,
   listFarmersQuery,
+  listFarmerContactsQuery,
   farmerIdParam,
   blockFarmerSchema,
 } from './farmers.validation.js';
@@ -42,6 +43,16 @@ router.get(
   controller.list,
 );
 
+// MUST stay above '/:id' — Express matches in order, and '/:id' would
+// otherwise swallow '/contacts' and 404 as an unknown farmer.
+router.get(
+  '/contacts',
+  authGuard,
+  requireAdmin,
+  validate(listFarmerContactsQuery, 'query'),
+  controller.listContacts,
+);
+
 router.get(
   '/:id',
   authGuard,
@@ -57,6 +68,14 @@ router.patch(
   validate(farmerIdParam, 'params'),
   validate(blockFarmerSchema),
   controller.setBlocked,
+);
+
+router.delete(
+  '/:id',
+  authGuard,
+  requireAdmin,
+  validate(farmerIdParam, 'params'),
+  controller.remove,
 );
 
 export default router;

@@ -89,7 +89,7 @@ async function sendViaMessageCentral(phone) {
   const verificationId = stringifyId(data.verificationId ?? data.verficationId);
 
   if (responseCode === 409 && verificationId) {
-    logger.warn('otp.messagecentral.send.duplicate', { responseCode });
+    logger.warn('otp.messagecentral.send.duplicate', { responseCode, verificationId });
     return {
       codeHash: null,
       verificationId,
@@ -118,11 +118,15 @@ async function sendViaMessageCentral(phone) {
     logger.error('otp.messagecentral.send.failed', {
       responseCode,
       httpStatus,
+      verificationId,
     });
     throw serviceUnavailable('Unable to send OTP right now. Please try again.');
   }
 
-  logger.info('otp.messagecentral.send.ok');
+  // verificationId is the provider's opaque transaction id (not PII) — it is
+  // what their support team needs to trace a message that was accepted here
+  // but never delivered to the handset.
+  logger.info('otp.messagecentral.send.ok', { verificationId });
   return {
     codeHash: null,
     verificationId,

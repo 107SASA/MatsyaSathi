@@ -6,7 +6,8 @@ export type AuthStackParamList = {
   Welcome: undefined;
   Login: undefined;
   OtpVerify: { phone: string };
-  ProfileSetupStep1: undefined;
+  /** `prefillName` comes from the imported roster when the number is on it. */
+  ProfileSetupStep1: { prefillName?: string | null } | undefined;
   ProfileSetupStep2: {
     name: string;
     gender: "MALE" | "FEMALE" | "OTHER";

@@ -157,3 +157,13 @@ export async function setDoctorActive(id, isActive) {
     throw err;
   }
 }
+
+/** Admin: permanently delete a doctor and database-cascaded enquiries. */
+export async function deleteDoctor(id) {
+  try {
+    await prisma.doctor.delete({ where: { id } });
+  } catch (err) {
+    if (err.code === 'P2025') throw notFound('Doctor not found.');
+    throw err;
+  }
+}

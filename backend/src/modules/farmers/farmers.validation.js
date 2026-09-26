@@ -65,6 +65,20 @@ export const listFarmersQuery = z
   })
   .strict();
 
+// Imported roster (FarmerContact) — people who have not registered yet.
+export const listFarmerContactsQuery = z
+  .object({
+    // matches name / phone (case-insensitive contains)
+    q: z.string().trim().min(1).max(80).optional(),
+    source: z.string().trim().min(1).max(200).optional(),
+    converted: z
+      .enum(['true', 'false'])
+      .transform((v) => v === 'true')
+      .optional(),
+    ...paginationFields,
+  })
+  .strict();
+
 export const farmerIdParam = z.object({ id: z.string().min(1) }).strict();
 
 export const blockFarmerSchema = z.object({ blocked: z.boolean() }).strict();

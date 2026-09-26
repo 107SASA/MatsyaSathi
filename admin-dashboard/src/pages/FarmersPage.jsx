@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useList } from '../hooks/useList.js';
 import { getApiErrorMessage } from '../lib/apiError.js';
-import { formatDate, formatDateTime } from '../lib/format.js';
+import { formatDate, formatDateTime, formatPhone } from '../lib/format.js';
 import Avatar from '../components/Avatar.jsx';
 import Button from '../components/Button.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
@@ -42,15 +42,25 @@ function ActivityList({ empty, children }) {
   return <ul className="space-y-2">{children}</ul>;
 }
 
+const TABS = [
+  { key: 'registered', label: 'Registered' },
+  { key: 'imported', label: 'Imported' },
+];
+
 export default function FarmersPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [tab, setTab] = useState(
+    searchParams.get('tab') === 'imported' ? 'imported' : 'registered',
+  );
   const [q, setQ] = useState(searchParams.get('q') ?? '');
 
+  // Key off the value, not the searchParams object — otherwise writing ?tab=
+  // on a tab switch would also reset this tab's search and page.
+  const urlQ = searchParams.get('q') ?? '';
   useEffect(() => {
-    const next = searchParams.get('q') ?? '';
-    setQ(next);
+    setQ(urlQ);
     setPage(1);
-  }, [searchParams]);
+  }, [urlQ]);
   const [stateFilter, setStateFilter] = useState('');
   const [blocked, setBlocked] = useState('');
   const [page, setPage] = useState(1);
@@ -63,10 +73,38 @@ export default function FarmersPage() {
     return p;
   }, [q, stateFilter, blocked, page]);
 
-  const { items, meta, loading, error, refetch } = useList('/farmers', params);
+  const { items, meta, loading, error, refetch } = useList('/farmers', params, {
+    enabled: tab === 'registered',
+  });
+
+  // --- Imported roster tab (FarmerContact) — its own search/filter/page state
+  // so switching tabs can't carry a stale page number into a shorter list.
+  const [cq, setCq] = useState('');
+  const [cConverted, setCConverted] = useState('');
+  const [cPage, setCPage] = useState(1);
+
+  const contactParams = useMemo(() => {
+    const p = { page: cPage, pageSize: 15 };
+    if (cq) p.q = cq;
+    if (cConverted) p.converted = cConverted;
+    return p;
+  }, [cq, cConverted, cPage]);
+
+  const contacts = useList('/farmers/contacts', contactParams, {
+    enabled: tab === 'imported',
+  });
+
+  const switchTab = (next) => {
+    setTab(next);
+    const sp = new URLSearchParams(searchParams);
+    if (next === 'imported') sp.set('tab', 'imported');
+    else sp.delete('tab');
+    setSearchParams(sp, { replace: true });
+  };
 
   const [detail, setDetail] = useState(null); // { loading, data, error }
   const [blockTarget, setBlockTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const extraFilterCount = [stateFilter, blocked].filter(Boolean).length;
 
@@ -125,13 +163,133 @@ export default function FarmersPage() {
   const enquiries = farmer?.enquiries ?? [];
   const tutorialViews = farmer?.tutorialViews ?? [];
 
+  const contactColumns = [
+    {
+      key: 'name',
+      header: 'Name',
+      render: (c) => (
+        <div className="flex items-center gap-3">
+          <Avatar name={c.name} size={36} />
+          <p className="text-title-md text-on-surface">{c.name}</p>
+        </div>
+      ),
+    },
+    { key: 'phone', header: 'Phone', render: (c) => formatPhone(c.phone) },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (c) =>
+        c.convertedFarmerId ? (
+          <StatusBadge variant="success">Registered</StatusBadge>
+        ) : (
+          <StatusBadge variant="neutral" icon="hourglass_empty">
+            Not registered yet
+          </StatusBadge>
+        ),
+    },
+    {
+      key: 'imported',
+      header: 'Imported',
+      render: (c) => (
+        <div>
+          <p className="text-on-surface">{formatDate(c.createdAt)}</p>
+          {c.source ? (
+            <p className="text-label-md text-on-surface-variant">{c.source}</p>
+          ) : null}
+        </div>
+      ),
+    },
+  ];
+
+  const importedTotal = contacts.meta?.total ?? 0;
+  const importedConverted = contacts.data?.convertedCount ?? 0;
+
   return (
     <div>
       <PageHeader
         title="Farmers"
-        description="Registered aquaculture farmers. Profiles are self-service; admins can review and block accounts."
+        description={
+          tab === 'imported'
+            ? 'Contacts imported from a roster. They still register themselves in the app — their name is pre-filled, and they move to Registered once onboarding is complete.'
+            : 'Registered aquaculture farmers. Profiles are self-service; admins can review and block accounts.'
+        }
       />
 
+      <div className="mb-md flex w-fit gap-1 rounded-full bg-surface-container p-1">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => switchTab(t.key)}
+            aria-current={tab === t.key ? 'page' : undefined}
+            className={`rounded-full px-4 py-2 text-label-lg font-medium transition-colors ${
+              tab === t.key
+                ? 'bg-surface-container-lowest text-on-surface shadow-sm'
+                : 'text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'imported' ? (
+        <>
+          <p className="mb-md text-body-md text-on-surface-variant">
+            <span className="text-on-surface">{importedTotal.toLocaleString()}</span> imported
+            {' · '}
+            <span className="text-on-surface">{importedConverted.toLocaleString()}</span> have
+            registered so far
+          </p>
+
+          <ListControls
+            search={cq}
+            onSearch={(v) => {
+              setCq(v);
+              setCPage(1);
+            }}
+            searchPlaceholder="Search name or phone…"
+            filterCount={cConverted ? 1 : 0}
+            onReset={() => {
+              setCConverted('');
+              setCPage(1);
+            }}
+          >
+            <SelectField
+              label="Registration"
+              value={cConverted}
+              onChange={(e) => {
+                setCConverted(e.target.value);
+                setCPage(1);
+              }}
+            >
+              <option value="">All contacts</option>
+              <option value="true">Has registered</option>
+              <option value="false">Not registered yet</option>
+            </SelectField>
+          </ListControls>
+
+          {contacts.error ? (
+            <ErrorState message={contacts.error} onRetry={contacts.refetch} />
+          ) : (
+            <DataTable
+              columns={contactColumns}
+              rows={contacts.items}
+              loading={contacts.loading}
+              empty={{
+                icon: 'contacts',
+                title: 'No imported contacts',
+                description:
+                  cq || cConverted
+                    ? 'Try clearing the search or filter.'
+                    : 'Import a roster with scripts/import-farmer-contacts.js to see contacts here.',
+              }}
+              footer={<Pagination meta={contacts.meta} onPageChange={setCPage} />}
+            />
+          )}
+        </>
+      ) : (
+        <>
       <ListControls
         search={q}
         onSearch={(v) => {
@@ -186,6 +344,8 @@ export default function FarmersPage() {
           }}
           footer={<Pagination meta={meta} onPageChange={setPage} />}
         />
+      )}
+        </>
       )}
 
       <Drawer open={!!detail} onClose={() => setDetail(null)} title="Farmer profile" wide>
@@ -320,6 +480,14 @@ export default function FarmersPage() {
               >
                 {farmer.blocked ? 'Activate' : 'Deactivate'}
               </Button>
+              <Button
+                className="ml-2"
+                variant="danger"
+                icon="delete"
+                onClick={() => setDeleteTarget(farmer)}
+              >
+                Delete farmer
+              </Button>
             </div>
           </div>
         )}
@@ -345,6 +513,20 @@ export default function FarmersPage() {
               ? { ...cur, data: { ...cur.data, blocked: blockedNext } }
               : cur,
           );
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete this farmer permanently?"
+        message={`${deleteTarget?.name}'s profile, enquiries, ratings, and learning activity will be permanently deleted. This cannot be undone.`}
+        confirmLabel="Delete farmer"
+        danger
+        onConfirm={async () => {
+          await api.delete(`/farmers/${deleteTarget.id}`);
+          refetch();
+          setDetail(null);
         }}
       />
     </div>

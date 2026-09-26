@@ -275,6 +275,7 @@ export default function DoctorsPage() {
   const [editing, setEditing] = useState(undefined); // undefined = closed, null = new, doctor = edit
   const [selected, setSelected] = useState(null);
   const [deactivateTarget, setDeactivateTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   useEffect(() => {
     if (searchParams.get('new')) {
@@ -491,6 +492,13 @@ export default function DoctorsPage() {
                   Activate
                 </Button>
               )}
+              <Button
+                variant="danger"
+                icon="delete"
+                onClick={() => setDeleteTarget(detail)}
+              >
+                Delete doctor
+              </Button>
             </div>
           </div>
         )}
@@ -506,6 +514,20 @@ export default function DoctorsPage() {
         onConfirm={async () => {
           await api.patch(`/doctors/${deactivateTarget.id}/deactivate`);
           refetch();
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete this doctor permanently?"
+        message={`${deleteTarget?.name}'s profile, specializations, enquiries, and associated ratings will be permanently deleted. This cannot be undone.`}
+        confirmLabel="Delete doctor"
+        danger
+        onConfirm={async () => {
+          await api.delete(`/doctors/${deleteTarget.id}`);
+          refetch();
+          setSelected(null);
         }}
       />
     </div>

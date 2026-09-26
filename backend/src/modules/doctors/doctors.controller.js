@@ -43,3 +43,9 @@ export const activate = asyncHandler(async (req, res) => {
   });
   res.json(row);
 });
+
+export const remove = asyncHandler(async (req, res) => {
+  await doctors.deleteDoctor(req.params.id);
+  await auditFromReq(req, { action: 'DELETE', entityType: 'Doctor', entityId: req.params.id });
+  res.status(204).end();
+});

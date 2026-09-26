@@ -24,6 +24,10 @@ export const list = asyncHandler(async (req, res) => {
   res.json(await farmers.listFarmers(req.query));
 });
 
+export const listContacts = asyncHandler(async (req, res) => {
+  res.json(await farmers.listFarmerContacts(req.query));
+});
+
 export const detail = asyncHandler(async (req, res) => {
   res.json(await farmers.getFarmerById(req.params.id));
 });
@@ -37,4 +41,10 @@ export const setBlocked = asyncHandler(async (req, res) => {
     summary: `blocked=${req.body.blocked}`,
   });
   res.json(row);
+});
+
+export const remove = asyncHandler(async (req, res) => {
+  await farmers.deleteFarmer(req.params.id);
+  await auditFromReq(req, { action: 'DELETE', entityType: 'Farmer', entityId: req.params.id });
+  res.status(204).end();
 });

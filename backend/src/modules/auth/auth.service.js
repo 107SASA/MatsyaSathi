@@ -153,6 +153,18 @@ export async function verifyOtp(phone, code) {
 
   const farmer = await prisma.farmer.findUnique({ where: { phone } });
 
+  // Not onboarded yet? If this number came from an imported roster we already
+  // know their name — hand it back so onboarding can pre-fill it. Never gates
+  // registration: an unknown number just gets a null and onboards as usual.
+  let prefillName = null;
+  if (!farmer) {
+    const contact = await prisma.farmerContact.findUnique({
+      where: { phone },
+      select: { name: true },
+    });
+    prefillName = contact?.name ?? null;
+  }
+
   // For a not-yet-onboarded farmer there is no row id yet. Use a stable,
   // non-reversible pseudonymous id as the token subject so logs / audit lines
   // never contain the raw phone number. `phone` stays as its own claim (used
@@ -182,6 +194,7 @@ export async function verifyOtp(phone, code) {
       ? { id: farmer.id, name: farmer.name, phone: farmer.phone }
       : null,
     registered: Boolean(farmer),
+    prefillName,
   };
 }
 
