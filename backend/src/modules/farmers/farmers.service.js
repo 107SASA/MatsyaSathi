@@ -1,4 +1,5 @@
 import { prisma } from '../../db/prisma.js';
+import { logger } from '../../config/logger.js';
 import {
   badRequest,
   conflict,
@@ -68,6 +69,21 @@ export async function createOwnProfile(user, data) {
     }),
   );
 
+  // If this number came from an imported roster, mark it converted. updateMany
+  // matches nothing for an organic signup, so this is a no-op then. Never let a
+  // roster bookkeeping failure fail an onboarding that already succeeded.
+  try {
+    await prisma.farmerContact.updateMany({
+      where: { phone: user.phone, convertedFarmerId: null },
+      data: { convertedFarmerId: farmer.id, convertedAt: new Date() },
+    });
+  } catch (err) {
+    logger.warn('farmer_contact.convert_failed', {
+      farmerId: farmer.id,
+      err: err.message,
+    });
+  }
+
   await notifyAdmins({
     type: 'FARMER_REGISTERED',
     title: `New farmer registered: ${farmer.name}`,
@@ -118,6 +134,38 @@ export async function listFarmers({ q, state, district, blocked, page, pageSize 
   ]);
 
   return paginated(items.map(serializeFarmer), total, { page, pageSize });
+}
+
+/**
+ * Admin: list / search the imported roster (FarmerContact) — people who have
+ * been imported but have not necessarily registered. `convertedCount` rides
+ * along on the envelope so the UI can show "N imported · M registered"
+ * (same trick as listAdminAlerts' unreadCount).
+ */
+export async function listFarmerContacts({ q, source, converted, page, pageSize }) {
+  const where = {};
+  if (source) where.source = { equals: source, mode: 'insensitive' };
+  if (converted !== undefined) {
+    where.convertedFarmerId = converted ? { not: null } : null;
+  }
+  if (q) {
+    where.OR = [
+      { name: { contains: q, mode: 'insensitive' } },
+      { phone: { contains: q } },
+    ];
+  }
+
+  const [items, total, convertedCount] = await Promise.all([
+    prisma.farmerContact.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { name: 'asc' }],
+      ...toSkipTake({ page, pageSize }),
+    }),
+    prisma.farmerContact.count({ where }),
+    prisma.farmerContact.count({ where: { convertedFarmerId: { not: null } } }),
+  ]);
+
+  return { ...paginated(items, total, { page, pageSize }), convertedCount };
 }
 
 /** Admin: single farmer with enquiries, ratings given, and tutorials viewed. */
@@ -198,6 +246,16 @@ export async function setFarmerBlocked(id, blocked) {
       });
     }
     return farmer;
+  } catch (err) {
+    if (err.code === 'P2025') throw notFound('Farmer not found.');
+    throw err;
+  }
+}
+
+/** Admin: permanently delete a farmer and database-cascaded activity. */
+export async function deleteFarmer(id) {
+  try {
+    await prisma.farmer.delete({ where: { id } });
   } catch (err) {
     if (err.code === 'P2025') throw notFound('Farmer not found.');
     throw err;

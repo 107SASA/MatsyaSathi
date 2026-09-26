@@ -76,9 +76,32 @@ model Farmer {
   notificationReads NotificationRead[]
   issues            FarmerIssue[]
   tutorialViews     TutorialView[]
+  contact           FarmerContact?
 
   @@index([state, district])
   @@index([blocked])
+}
+
+/// Pre-imported farmer roster (name + phone only, e.g. from a field survey
+/// spreadsheet). Deliberately NOT a Farmer row: these people still register
+/// normally via OTP + onboarding. On OTP verify the name is looked up to
+/// pre-fill the onboarding form, and once onboarding completes the row is
+/// stamped with the Farmer it became, so conversion can be reported on.
+/// This is a roster, not an allow-list — it never gates who may register.
+model FarmerContact {
+  id                String    @id @default(cuid())
+  name              String
+  phone             String    @unique
+  /// Free-text note from the import (source sheet, batch, village…).
+  source            String?
+  convertedFarmerId String?   @unique
+  convertedAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  convertedFarmer Farmer? @relation(fields: [convertedFarmerId], references: [id], onDelete: SetNull)
+
+  @@index([convertedFarmerId])
 }
 
 model Doctor {
@@ -336,7 +359,7 @@ model OtpCode {
   @@index([expiresAt])
 }
 
-// Append-only CUD trail for assets (doctors/tutorials/categories), users, and
+// Append-only CUD trail for assets (farmers/doctors/tutorials/categories), users, and
 // roles. Written by the API after a successful mutation; never contains
 // passwords, OTP codes, phone numbers or e-mail addresses.
 model AuditLog {

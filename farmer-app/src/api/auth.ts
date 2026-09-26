@@ -7,6 +7,8 @@ export interface VerifyOtpResponse {
   expiresIn: string;
   farmer: { id: string; name: string; phone: string } | null;
   registered: boolean;
+  /** Name from the imported farmer roster, when this number is on it. */
+  prefillName?: string | null;
 }
 
 /** POST /auth/otp/request — always 200 `{ message }` (no account enumeration). */

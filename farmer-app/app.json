@@ -12,7 +12,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "in.matsyasathi.farmer",
       "infoPlist": {
-        "LSApplicationQueriesSchemes": ["whatsapp"],
+        "LSApplicationQueriesSchemes": [
+          "whatsapp"
+        ],
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         }
@@ -20,7 +22,6 @@
     },
     "android": {
       "package": "in.matsyasathi.farmer",
-      "usesCleartextTraffic": true,
       "adaptiveIcon": {
         "backgroundColor": "#2BBFD4",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -33,6 +34,14 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
       "expo-secure-store",
       "expo-font",
       [
@@ -51,7 +60,8 @@
           "photosPermission": "Matsya Sathi needs access to your photos so you can set a profile picture.",
           "cameraPermission": "Matsya Sathi needs access to your camera so you can take a profile picture."
         }
-      ]
+      ],
+      "expo-build-properties"
     ],
     "extra": {
       "//": "Official Matsya Sathi WhatsApp number, E.164 digits only (country code + number, no +). Placeholder until the real business line is provisioned; override per-build with EXPO_PUBLIC_SUPPORT_WHATSAPP.",

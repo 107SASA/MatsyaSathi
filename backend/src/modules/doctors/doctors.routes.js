@@ -52,4 +52,12 @@ router.patch(
   controller.activate,
 );
 
+router.delete(
+  '/:id',
+  authGuard,
+  requireAdmin,
+  validate(doctorIdParam, 'params'),
+  controller.remove,
+);
+
 export default router;

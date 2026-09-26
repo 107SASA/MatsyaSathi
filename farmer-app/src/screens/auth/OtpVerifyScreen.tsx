@@ -44,7 +44,7 @@ export function OtpVerifyScreen({ navigation, route }: Props) {
           /* profile row missing — fall through to onboarding */
         }
       }
-      navigation.navigate("ProfileSetupStep1");
+      navigation.navigate("ProfileSetupStep1", { prefillName: res.prefillName });
     },
     { onError: () => setCode("") },
   );
