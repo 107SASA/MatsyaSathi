@@ -81,8 +81,8 @@ export function sendTemplate(waContactId, { name, language, components = [] }) {
 
 async function send(kind, payload) {
   if (config.whatsapp.mode === 'mock') {
-    // Dev/test only - src/config/env.js refuses to boot with WHATSAPP_MODE=mock
-    // when NODE_ENV=production.
+    // Mock is allowed until Meta credentials are available. Messages are logged
+    // and not delivered to WhatsApp.
     const waMessageId = `wamid.mock.${crypto.randomUUID()}`;
     logger.info(`[WhatsApp:mock] ${kind} to ${payload.to}`, {
       waMessageId,

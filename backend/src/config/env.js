@@ -171,15 +171,8 @@ const envSchema = z.object({
       });
     }
 
-    // Mock WhatsApp logs message bodies + phone numbers and silently drops
-    // farmer replies - never in production.
-    if (env.WHATSAPP_MODE === 'mock') {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['WHATSAPP_MODE'],
-        message: 'WHATSAPP_MODE=mock is not allowed in production (it logs messages).',
-      });
-    }
+    // WHATSAPP_MODE=mock is allowed in production until Meta verification
+    // supplies the live credentials. Live mode still requires those secrets.
 
     // A real, non-placeholder JWT secret.
     const weak =
