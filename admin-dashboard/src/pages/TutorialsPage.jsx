@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { api } from '../lib/api.js';
@@ -6,6 +6,7 @@ import { useList } from '../hooks/useList.js';
 import { useMutation } from '../hooks/useMutation.js';
 import { useCategoryOptions } from '../hooks/useReferenceData.js';
 import { formatDate, youTubeThumb } from '../lib/format.js';
+import { getApiErrorMessage } from '../lib/apiError.js';
 import { validateTutorial, tutorialToForm, emptyTutorialForm, blankResource } from '../validation/tutorial.js';
 import Button from '../components/Button.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
@@ -35,6 +36,10 @@ function TutorialFormModal({ open, onClose, tutorial, categoryOptions, onSaved }
   const isEdit = !!tutorial;
   const [values, setValues] = useState(emptyTutorialForm());
   const [errors, setErrors] = useState({});
+  const [pdfBusy, setPdfBusy] = useState(null);
+  const [pdfError, setPdfError] = useState('');
+  const pdfInput = useRef(null);
+  const pdfIndex = useRef(0);
   const save = useMutation((payload) =>
     isEdit ? api.patch(`/tutorials/${tutorial.id}`, payload) : api.post('/tutorials', payload),
   );
@@ -56,6 +61,30 @@ function TutorialFormModal({ open, onClose, tutorial, categoryOptions, onSaved }
       ...v,
       resources: v.resources.map((r, i) => (i === index ? { ...r, [key]: value } : r)),
     }));
+  };
+
+  const uploadPdf = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    const index = pdfIndex.current;
+    if (!file) return;
+    setPdfError('');
+    setPdfBusy(index);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const { data } = await api.post('/uploads/tutorial-pdf', formData);
+      setValues((v) => ({
+        ...v,
+        resources: v.resources.map((r, i) =>
+          i === index ? { ...r, pdfUrl: data.url, pdfName: data.fileName || file.name } : r,
+        ),
+      }));
+    } catch (err) {
+      setPdfError(getApiErrorMessage(err, 'Could not upload the PDF.'));
+    } finally {
+      setPdfBusy(null);
+    }
   };
 
   const addResource = () =>
@@ -151,6 +180,14 @@ function TutorialFormModal({ open, onClose, tutorial, categoryOptions, onSaved }
           {fieldError('resources') ? (
             <p className="text-label-md text-error">{fieldError('resources')}</p>
           ) : null}
+          {pdfError ? <p className="text-label-md text-error">{pdfError}</p> : null}
+          <input
+            ref={pdfInput}
+            type="file"
+            accept="application/pdf"
+            className="hidden"
+            onChange={uploadPdf}
+          />
 
           {values.resources.map((r, i) => (
             <div
@@ -188,14 +225,37 @@ function TutorialFormModal({ open, onClose, tutorial, categoryOptions, onSaved }
                 error={fieldError(`resources.${i}.youtubeUrl`)}
                 placeholder="https://www.youtube.com/watch?v=…"
               />
-              <TextField
-                label="PDF URL"
-                value={r.pdfUrl}
-                onChange={setResource(i, 'pdfUrl')}
-                error={fieldError(`resources.${i}.pdfUrl`)}
-                placeholder="https://…"
-                hint={i === values.resources.length - 1 ? 'Each lesson needs a YouTube URL, a PDF URL, or both.' : undefined}
-              />
+              <div>
+                <p className="mb-1 text-label-md font-medium text-on-surface">PDF</p>
+                {r.pdfUrl ? (
+                  <a
+                    href={r.pdfUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mb-2 block truncate text-label-md text-primary hover:underline"
+                  >
+                    {r.pdfName || 'Uploaded PDF'}
+                  </a>
+                ) : (
+                  <p className="mb-2 text-label-md text-on-surface-variant">No PDF uploaded.</p>
+                )}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  icon="upload_file"
+                  busy={pdfBusy === i}
+                  disabled={pdfBusy != null}
+                  onClick={() => {
+                    pdfIndex.current = i;
+                    pdfInput.current?.click();
+                  }}
+                >
+                  {r.pdfUrl ? 'Replace PDF' : 'Upload PDF'}
+                </Button>
+                {fieldError(`resources.${i}.pdfUrl`) ? (
+                  <p className="mt-1 text-label-md text-error">{fieldError(`resources.${i}.pdfUrl`)}</p>
+                ) : null}
+              </div>
             </div>
           ))}
         </div>

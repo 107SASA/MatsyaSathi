@@ -15,6 +15,7 @@ import { updateMyProfile } from "../../api/farmers";
 import { uploadFarmerPhoto } from "../../api/uploads";
 import { useAuthStore, type Gender } from "../../store/auth";
 import { POND_UNITS, fromStoredAcres, toStoredAcres, type PondUnitId } from "../../lib/pondUnits";
+import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
 import type { ProfileStackParamList } from "../../navigation/types";
 
 type Props = NativeStackScreenProps<ProfileStackParamList, "EditProfile">;
@@ -26,6 +27,7 @@ const GENDERS: { label: string; value: Gender }[] = [
 ];
 
 export function EditProfileScreen({ navigation }: Props) {
+  const bottomInset = useTabBarContentInset();
   const profile = useAuthStore((s) => s.profile)!;
   const setProfile = useAuthStore((s) => s.setProfile);
 
@@ -126,7 +128,11 @@ export function EditProfileScreen({ navigation }: Props) {
   };
 
   return (
-    <Screen scroll contentStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+    <Screen
+      scroll
+      contentBottomInset={bottomInset}
+      contentStyle={{ paddingHorizontal: 16 }}
+    >
       <AppBar title="Edit profile" onBack={() => navigation.goBack()} />
 
       <GlassCard className="mt-lg items-center gap-sm p-lg" strong>
@@ -138,7 +144,7 @@ export function EditProfileScreen({ navigation }: Props) {
           rounded="full"
         />
         <Button
-          label={uploading ? "Uploading…" : "Choose photo from device"}
+          label={uploading ? "Uploading…" : "Upload photo"}
           variant="outline"
           icon="add-a-photo"
           loading={uploading}
@@ -153,17 +159,6 @@ export function EditProfileScreen({ navigation }: Props) {
       </GlassCard>
 
       <GlassCard className="mt-lg gap-lg p-lg" strong>
-        <Field
-          label="Profile photo URL"
-          value={photoUrl}
-          onChangeText={setPhotoUrl}
-          icon="link"
-          autoCapitalize="none"
-          autoCorrect={false}
-          placeholder="https://…"
-          helper="Set automatically after choosing a photo above, or paste a Drive share link."
-          error={fe.photoUrl}
-        />
         <Field label="Full Name" value={name} onChangeText={setName} error={fe.name} />
         <View className="gap-xs">
           <Text className="px-xs font-label text-sm text-white/90">Gender</Text>

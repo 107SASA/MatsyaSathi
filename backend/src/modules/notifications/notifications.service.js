@@ -41,7 +41,8 @@ function feedWhere(farmer) {
 
 /**
  * Stamp a notification as sent: record how many farmers matched (the sent-history
- * log) and fire the disabled push hook.
+ * log) and push to registered devices. Push is best-effort; the in-app feed
+ * remains the source of truth.
  */
 async function broadcast(notification) {
   const rw = recipientWhere(notification);
@@ -52,8 +53,6 @@ async function broadcast(notification) {
     data: { sentCount },
   });
 
-  // DISABLED integration point — no-op until a project enables FCM. See
-  // notifications.push.js.
   await dispatchPush(updated).catch((err) => {
     logger.warn('notifications.push.dispatch_failed', {
       id: notification.id,

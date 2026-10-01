@@ -12,7 +12,8 @@ import { useAsyncData } from "../../hooks/useAsyncData";
 import { listDoctors, listTutorials } from "../../api/catalog";
 import { getMyWeather } from "../../api/weather";
 import { useAuthStore } from "../../store/auth";
-import { useTabBarContentInset } from "../../navigation/AppTabs";
+import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
+import { useT } from "../../i18n";
 import type {
   AppTabParamList,
   HomeStackParamList,
@@ -25,6 +26,7 @@ type Props = CompositeScreenProps<
 
 export function HomeScreen({ navigation }: Props) {
   const profile = useAuthStore((s) => s.profile);
+  const t = useT();
   const firstName = profile?.name?.split(" ")[0] ?? "Farmer";
   const tutorials = useAsyncData((signal) => listTutorials({ page: 1 }), [], {
     refetchOnFocus: true,
@@ -50,9 +52,9 @@ export function HomeScreen({ navigation }: Props) {
           rounded="full"
         />
         <View className="min-w-0 flex-1">
-          <Text className="font-headline text-2xl text-white">Hello, {firstName}! 👋</Text>
+          <Text className="font-headline text-2xl text-white">{t("hello", { name: firstName })} 👋</Text>
           <Text className="mt-xs font-body text-base text-white/80">
-            Your ponds are looking healthy today.
+            {t("pondsHealthy")}
           </Text>
         </View>
       </View>
@@ -63,16 +65,16 @@ export function HomeScreen({ navigation }: Props) {
 
       {/* Quick actions */}
       <View className="gap-sm px-md">
-        <Text className="font-title text-lg text-white">Quick Actions</Text>
+        <Text className="font-title text-lg text-white">{t("quickActions")}</Text>
         <View className="flex-row gap-md">
           <QuickAction
             icon="medical-services"
-            label="Consult Doctor"
+            label={t("consultDoctor")}
             onPress={() => navigation.navigate("ConsultTab", { screen: "Consult" })}
           />
           <QuickAction
             icon="school"
-            label="Learning Lab"
+            label={t("learningLab")}
             onPress={() => navigation.navigate("LearningTab", { screen: "Learning" })}
           />
         </View>
@@ -81,11 +83,11 @@ export function HomeScreen({ navigation }: Props) {
       {/* Latest tutorials */}
       <View className="gap-sm">
         <View className="flex-row items-center justify-between px-md">
-          <Text className="font-title text-lg text-white">Latest Tutorials</Text>
+          <Text className="font-title text-lg text-white">{t("latestTutorials")}</Text>
           <Pressable
             onPress={() => navigation.navigate("LearningTab", { screen: "Learning" })}
           >
-            <Text className="font-label text-sm text-white/80">View All</Text>
+            <Text className="font-label text-sm text-white/80">{t("viewAll")}</Text>
           </Pressable>
         </View>
         <ScrollView
@@ -123,14 +125,14 @@ export function HomeScreen({ navigation }: Props) {
             </Pressable>
           ))}
           {tutorials.initialLoading ? (
-            <Text className="px-md py-lg font-body text-sm text-white/60">Loading…</Text>
+            <Text className="px-md py-lg font-body text-sm text-white/60">{t("loading")}</Text>
           ) : null}
         </ScrollView>
       </View>
 
       {/* Available experts */}
       <View className="gap-sm px-md">
-        <Text className="font-title text-lg text-white">Available Experts</Text>
+        <Text className="font-title text-lg text-white">{t("availableExperts")}</Text>
         {(doctors.data?.items ?? []).slice(0, 3).map((d) => (
           <Pressable
             key={d.id}
@@ -159,7 +161,7 @@ export function HomeScreen({ navigation }: Props) {
           </Pressable>
         ))}
         {doctors.initialLoading ? (
-          <Text className="font-body text-sm text-white/60">Loading…</Text>
+          <Text className="font-body text-sm text-white/60">{t("loading")}</Text>
         ) : null}
       </View>
     </Screen>
@@ -181,6 +183,7 @@ function WeatherCard({
   };
   loading: boolean;
 }) {
+  const t = useT();
   const icon = (weather?.icon ?? "wb-sunny") as Parameters<typeof Icon>[0]["name"];
   const sunny = icon === "wb-sunny";
 
@@ -190,11 +193,11 @@ function WeatherCard({
         <View className="flex-row items-center gap-xs">
           <Icon name="cloud" size={18} color="rgba(255,255,255,0.9)" />
           <Text className="font-label text-xs uppercase tracking-wide text-white/80">
-            Weather Forecast
+            {t("weatherForecast")}
           </Text>
         </View>
         {loading ? (
-          <Text className="mt-sm font-body text-base text-white/70">Fetching local weather…</Text>
+          <Text className="mt-sm font-body text-base text-white/70">{t("fetchingWeather")}</Text>
         ) : weather?.available ? (
           <>
             <Text className="mt-sm text-5xl font-light text-white">{weather.temperatureC}°</Text>
@@ -209,10 +212,10 @@ function WeatherCard({
         ) : (
           <>
             <Text className="mt-sm font-body-medium text-base text-white/80">
-              Weather unavailable
+              {t("weatherUnavailable")}
             </Text>
             <Text className="font-body text-sm text-white/60">
-              {weather?.message ?? "Try again in a moment."}
+              {weather?.message ?? t("tryAgain")}
             </Text>
           </>
         )}

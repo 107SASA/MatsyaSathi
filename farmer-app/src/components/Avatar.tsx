@@ -73,7 +73,6 @@ export function Avatar({ name, uri, version, size = 64, rounded = 16 }: AvatarPr
         key={src}
         source={{
           uri: src,
-          cache: "reload",
           headers: { Accept: "image/*" },
         }}
         style={base}

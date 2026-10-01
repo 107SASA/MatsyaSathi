@@ -1,52 +1,140 @@
 /**
- * Push-notification delivery — DISABLED integration point.
- * =======================================================
+ * Push delivery for farmer devices.
+ * =================================
  *
- * Stage 12 ships **in-app delivery only** (the farmer app polls
- * `GET /notifications/mine` on foreground and shows an unread badge). That path
- * has zero external dependencies and zero cost, and is the source of truth.
+ * In-app polling (`GET /notifications/mine`) stays the source of truth. This
+ * module adds a real notification that still arrives when the app is closed
+ * or in the background.
  *
- * `dispatchPush()` is called after every broadcast (`POST /notifications` with
- * `send:true`, and `POST /notifications/:id/send`) but is intentionally a no-op.
- * Wiring real push is a deliberate, later decision — do NOT add FCM credentials
- * now.
+ * The farmer app registers an Expo push token (`ExponentPushToken[...]`) and
+ * stores it on `Farmer.pushToken`. Expo's push service relays that token to
+ * FCM (Android) and APNs (iOS). Sending does not need a Firebase secret in
+ * this API.
  *
- * ---------------------------------------------------------------------------
- * If/when real push is wanted (Firebase Cloud Messaging — free "Spark" plan):
- *
- *   1. Firebase console → create a project → add an Android app
- *      (`in.matsyasathi.farmer`). FCM send API is free on Spark; no card.
- *   2. Farmer app: add `expo-notifications`, register for a device token on
- *      login, and POST it to a new `PATCH /farmers/me/push-token` endpoint.
- *      Store it on `Farmer` (e.g. `pushToken String?`).
- *   3. Backend: add `FIREBASE_SERVICE_ACCOUNT_JSON` to `src/config/env.js`
- *      (never commit it — it is a secret; gitleaks will catch it) and install
- *      `firebase-admin`.
- *   4. Implement `dispatchPush()` below:
- *        - resolve recipient device tokens via `recipientWhere()` in the service
- *        - `admin.messaging().sendEachForMulticast({ tokens, notification })`
- *          in batches of 500
- *        - prune tokens that come back `messaging/registration-token-not-registered`
- *   5. Keep in-app delivery as-is — push is best-effort on top of it, never a
- *      replacement (a farmer may deny the OS permission).
- * ---------------------------------------------------------------------------
+ * Closed-app delivery only works from a development or store build, not from
+ * Expo Go. Android also needs an FCM service account uploaded to the EAS
+ * project (`eas credentials`). Until that build exists, tokens are simply
+ * absent and this function no-ops.
  */
 
+import { prisma } from '../../db/prisma.js';
 import { logger } from '../../config/logger.js';
 
-/**
- * Deliver a broadcast as a real push notification.
- *
- * @param {{ id: string, title: string, body: string, sentCount: number|null }} notification
- * @returns {Promise<void>}
- */
-export async function dispatchPush(notification) {
-  // No-op by design. In-app polling (`GET /notifications/mine`) is the delivery
-  // channel for Stage 12. See the file header to enable FCM later.
-  logger.debug('notifications.push.skipped', {
-    id: notification.id,
-    reason: 'fcm-disabled',
-  });
+const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
+const CHUNK = 100;
+
+function isExpoToken(token) {
+  return typeof token === 'string' && /^ExponentPushToken\[.+\]$/.test(token);
 }
 
-export default { dispatchPush };
+function farmerWhere(notification) {
+  if (notification.audience === 'DOCTORS') return null;
+  const where = { blocked: false, pushToken: { not: null } };
+  if (notification.state) where.state = { equals: notification.state, mode: 'insensitive' };
+  if (notification.district) {
+    where.district = { equals: notification.district, mode: 'insensitive' };
+  }
+  return where;
+}
+
+async function postExpo(messages) {
+  const res = await fetch(EXPO_PUSH_URL, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Accept-Encoding': 'gzip, deflate',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(messages),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`Expo push HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ''}`);
+  }
+  const payload = await res.json();
+  return Array.isArray(payload?.data) ? payload.data : [];
+}
+
+async function pruneDeadTokens(messages, tickets) {
+  const dead = [];
+  tickets.forEach((ticket, i) => {
+    if (ticket?.status === 'error' && ticket?.details?.error === 'DeviceNotRegistered') {
+      const token = messages[i]?.to;
+      if (token) dead.push(token);
+    }
+  });
+  if (!dead.length) return;
+  await prisma.farmer.updateMany({
+    where: { pushToken: { in: dead } },
+    data: { pushToken: null },
+  });
+  logger.info('notifications.push.pruned', { count: dead.length });
+}
+
+async function sendMessages(messages) {
+  for (let i = 0; i < messages.length; i += CHUNK) {
+    const chunk = messages.slice(i, i + CHUNK);
+    const tickets = await postExpo(chunk);
+    await pruneDeadTokens(chunk, tickets);
+  }
+}
+
+function messageFor(token, { title, body, data }) {
+  return {
+    to: token,
+    sound: 'default',
+    title,
+    body,
+    channelId: 'default',
+    priority: 'high',
+    data: data ?? {},
+  };
+}
+
+/**
+ * Deliver a broadcast as a push notification to every matching farmer device.
+ *
+ * @param {{ id: string, title: string, body: string, audience?: string, state?: string|null, district?: string|null }} notification
+ */
+export async function dispatchPush(notification) {
+  const where = farmerWhere(notification);
+  if (!where) {
+    logger.debug('notifications.push.skipped', { id: notification.id, reason: 'no-farmer-audience' });
+    return;
+  }
+
+  const farmers = await prisma.farmer.findMany({
+    where,
+    select: { pushToken: true },
+  });
+  const messages = farmers
+    .map((f) => f.pushToken)
+    .filter(isExpoToken)
+    .map((token) =>
+      messageFor(token, {
+        title: notification.title,
+        body: notification.body,
+        data: { notificationId: notification.id },
+      }),
+    );
+
+  if (!messages.length) {
+    logger.debug('notifications.push.skipped', { id: notification.id, reason: 'no-tokens' });
+    return;
+  }
+
+  await sendMessages(messages);
+  logger.info('notifications.push.sent', { id: notification.id, count: messages.length });
+}
+
+/** One farmer — used when a prescription (or similar) is added for them. */
+export async function pushToFarmer(farmerId, { title, body, data }) {
+  const farmer = await prisma.farmer.findUnique({
+    where: { id: farmerId },
+    select: { pushToken: true, blocked: true },
+  });
+  if (!farmer || farmer.blocked || !isExpoToken(farmer.pushToken)) return;
+  await sendMessages([messageFor(farmer.pushToken, { title, body, data })]);
+}
+
+export default { dispatchPush, pushToFarmer };

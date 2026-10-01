@@ -1,13 +1,18 @@
 import { asyncHandler } from '../../lib/asyncHandler.js';
 import { auditFromReq } from '../../lib/auditLog.js';
+import { ADMIN_ROLES } from '../auth/tokens.js';
 import * as doctors from './doctors.service.js';
 
+// Public routes run `optionalAuth`: admins (the dashboard) get every field,
+// everyone else the public allow-list.
+const isAdmin = (req) => ADMIN_ROLES.includes(req.user?.role);
+
 export const list = asyncHandler(async (req, res) => {
-  res.json(await doctors.listActiveDoctors(req.query));
+  res.json(await doctors.listActiveDoctors(req.query, { full: isAdmin(req) }));
 });
 
 export const detail = asyncHandler(async (req, res) => {
-  res.json(await doctors.getActiveDoctor(req.params.id));
+  res.json(await doctors.getActiveDoctor(req.params.id, { full: isAdmin(req) }));
 });
 
 export const create = asyncHandler(async (req, res) => {

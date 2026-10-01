@@ -9,12 +9,14 @@ import { Button } from "../../components/Button";
 import { useMutation } from "../../hooks/useMutation";
 import { requestOtp } from "../../api/auth";
 import type { AuthStackParamList } from "../../navigation/types";
+import { useT } from "../../i18n";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Login">;
 
 const TEN_DIGITS = /^[6-9]\d{9}$/;
 
 export function LoginScreen({ navigation }: Props) {
+  const t = useT();
   const [phone, setPhone] = useState("");
   const [touched, setTouched] = useState(false);
   const valid = TEN_DIGITS.test(phone);
@@ -32,16 +34,16 @@ export function LoginScreen({ navigation }: Props) {
           <Logo size={80} glass />
         </View>
         <Text className="text-center font-headline text-2xl text-white">
-          Welcome to Matsya Sathi
+          {t("welcomeLogin")}
         </Text>
         <Text className="text-center font-body text-base text-white/80">
-          Enter your mobile number to get started
+          {t("enterMobile")}
         </Text>
       </View>
 
       <GlassCard className="mt-lg w-full gap-lg p-lg" strong>
         <Field
-          label="Mobile number"
+          label={t("mobileNumber")}
           prefix="+91"
           value={phone}
           onChangeText={(t) => setPhone(t.replace(/\D/g, "").slice(0, 10))}
@@ -51,12 +53,12 @@ export function LoginScreen({ navigation }: Props) {
           placeholder="98765 43210"
           error={
             showError
-              ? send.error?.message || "Please enter a valid 10-digit number"
+              ? send.error?.message || t("invalidPhone")
               : undefined
           }
         />
         <Button
-          label="Continue"
+          label={t("continue")}
           loading={send.loading}
           disabled={!valid}
           onPress={() => {
@@ -65,7 +67,7 @@ export function LoginScreen({ navigation }: Props) {
           }}
         />
         <Text className="text-center font-label text-sm text-white/70">
-          We'll send an OTP for verification
+          {t("otpHint")}
         </Text>
       </GlassCard>
 

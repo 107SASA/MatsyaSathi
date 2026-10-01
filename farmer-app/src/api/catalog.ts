@@ -32,7 +32,6 @@ export interface Doctor {
   languages: string[];
   isActive: boolean;
   rating: number;
-  phone?: string | null;
   updatedAt: string;
   categories: { id: string; name: string; slug: string }[];
 }
@@ -190,6 +189,9 @@ export interface MyEnquiry {
   categoryId: string | null;
   messagePreview: string;
   rating: number | null;
+  prescriptionUrl: string | null;
+  prescriptionFileName: string | null;
+  prescribedAt: string | null;
   createdAt: string;
   doctor: {
     id: string;
@@ -202,9 +204,27 @@ export interface MyEnquiry {
   category: { id: string; name: string; slug: string } | null;
 }
 
+let myEnquiriesCache: Paginated<MyEnquiry> | null = null;
+let myEnquiriesTotal: number | null = null;
+
+/** Full history list from the last page-sized fetch. */
+export function getCachedMyEnquiries() {
+  return myEnquiriesCache;
+}
+
+/** Count from any history fetch, including the one-row profile lookup. */
+export function getCachedEnquiryTotal() {
+  return myEnquiriesTotal;
+}
+
 export function listMyEnquiries(params: { page?: number; pageSize?: number } = {}) {
+  const pageSize = params.pageSize ?? 50;
   return apiFetch<Paginated<MyEnquiry>>("/enquiries/mine", {
-    query: { page: params.page, pageSize: params.pageSize ?? 50 },
+    query: { page: params.page, pageSize },
+  }).then((res) => {
+    myEnquiriesTotal = res.total;
+    if (pageSize > 1) myEnquiriesCache = res;
+    return res;
   });
 }
 

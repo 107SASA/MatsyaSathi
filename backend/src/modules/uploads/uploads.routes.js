@@ -43,6 +43,14 @@ router.post(
 );
 
 router.post(
+  '/tutorial-pdf',
+  authGuard,
+  requireAdmin,
+  singleImage,
+  controller.tutorialPdf,
+);
+
+router.post(
   '/farmer-photo',
   authGuard,
   requireRole(ROLES.FARMER),

@@ -31,30 +31,23 @@ export function Logo({
       ]}
     >
       {glass ? (
-        <>
-          <View
-            pointerEvents="none"
-            style={{
-              position: "absolute",
-              width: disc,
-              height: disc,
-              borderRadius: disc / 2,
-              backgroundColor: "rgba(255,255,255,0.12)",
-            }}
-          />
-          <View
-            pointerEvents="none"
-            style={{
-              position: "absolute",
-              width: disc - 2,
-              height: disc - 2,
-              borderRadius: (disc - 2) / 2,
-              backgroundColor: "rgba(255,255,255,0.16)",
-              borderWidth: 1,
-              borderColor: "rgba(255,255,255,0.42)",
-            }}
-          />
-        </>
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            width: disc,
+            height: disc,
+            borderRadius: disc / 2,
+            backgroundColor: "#FFFFFF",
+            borderWidth: 1,
+            borderColor: "rgba(255,255,255,0.95)",
+            shadowColor: "#063544",
+            shadowOpacity: 0.18,
+            shadowRadius: 8,
+            shadowOffset: { width: 0, height: 2 },
+            elevation: 4,
+          }}
+        />
       ) : null}
       <Image
         source={require("../../assets/logo.png")}

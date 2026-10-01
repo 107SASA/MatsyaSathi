@@ -12,6 +12,7 @@ import { LoadingState, ErrorState } from "../../components/states";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { useMutation } from "../../hooks/useMutation";
 import { getDoctor, createEnquiry } from "../../api/catalog";
+import { SUPPORT_WHATSAPP } from "../../config";
 import {
   composeEnquiryMessage,
   openWhatsAppEnquiry,
@@ -19,7 +20,7 @@ import {
   type WhatsAppOutcome,
 } from "../../lib/whatsapp";
 import { useAuthStore } from "../../store/auth";
-import { useTabBarContentInset } from "../../navigation/AppTabs";
+import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
 import type { ConsultStackParamList } from "../../navigation/types";
 
 type Props = NativeStackScreenProps<ConsultStackParamList, "WhatsAppPreview">;
@@ -70,8 +71,9 @@ export function WhatsAppPreviewScreen({ navigation, route }: Props) {
       ...(resolvedCategoryId ? { categoryId: resolvedCategoryId } : {}),
       messagePreview: message.slice(0, 1000),
     });
-    // 2. Hand off to the doctor's WhatsApp via a deep link.
-    const outcome = await openWhatsAppEnquiry(message, doctor.phone);
+    // 2. Open a chat with the Matsya Sathi number; the inbox links it back to
+    //    this enquiry and routes it to the expert.
+    const outcome = await openWhatsAppEnquiry(message, SUPPORT_WHATSAPP);
     if (outcome.status === "opened") {
       navigation.popToTop();
     } else {
@@ -105,8 +107,8 @@ export function WhatsAppPreviewScreen({ navigation, route }: Props) {
             <View className="items-center gap-xs">
               <Text className="font-headline text-2xl text-white">Almost there!</Text>
               <Text className="text-center font-body text-sm text-white/80">
-                Review your details before we connect you with the specialist on
-                WhatsApp.
+                Review your details, then message Matsya Sathi on WhatsApp — our
+                team will connect you with the expert.
               </Text>
             </View>
 
@@ -153,8 +155,9 @@ export function WhatsAppPreviewScreen({ navigation, route }: Props) {
             <View className="flex-row items-start gap-md rounded-xl border border-glass-border bg-black/10 p-md">
               <Icon name="lock" size={18} color="#93c5fd" />
               <Text className="flex-1 font-body text-xs text-white/80">
-                Your enquiry is logged with Matsya Sathi, then WhatsApp opens with
-                the message above ready to send. We only share these details.
+                Your enquiry is logged with Matsya Sathi, then WhatsApp opens a chat
+                with Matsya Sathi with the message above ready to send. Add your
+                problem at the end. We only share these details.
               </Text>
             </View>
 
@@ -168,7 +171,7 @@ export function WhatsAppPreviewScreen({ navigation, route }: Props) {
                 }
                 onCopyMessage={() => copy("message", message)}
                 onOpenBrowser={() =>
-                  Linking.openURL(waMeLink(message, doctor.phone))
+                  Linking.openURL(waMeLink(message, SUPPORT_WHATSAPP))
                 }
               />
             ) : null}
@@ -224,8 +227,8 @@ function FallbackCard({
       {configured ? (
         <>
           <Text className="font-body text-sm text-white/85">
-            No problem — your enquiry is already logged. Save the doctor's
-            WhatsApp number and message them when you can:
+            No problem — your enquiry is already logged. Save the Matsya Sathi
+            WhatsApp number and message us when you can:
           </Text>
           <View className="items-center rounded-xl border border-white/15 bg-white/10 py-md">
             <Text className="font-headline text-xl text-white">
@@ -256,8 +259,8 @@ function FallbackCard({
         </>
       ) : (
         <Text className="font-body text-sm text-white/85">
-          This doctor has not listed a WhatsApp number yet. Your enquiry is
-          logged; Matsya Sathi will connect you once a number is available.
+          This app build has no Matsya Sathi WhatsApp number configured. Your
+          enquiry is logged; our team will follow up with you.
         </Text>
       )}
     </GlassCard>

@@ -15,7 +15,7 @@ import {
   toggleSavedLesson,
   type SavedLesson,
 } from "../../lib/learningProgress";
-import { useTabBarContentInset } from "../../navigation/AppTabs";
+import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
 import type { AppTabParamList, ProfileStackParamList } from "../../navigation/types";
 
 type Props = CompositeScreenProps<

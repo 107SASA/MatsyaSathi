@@ -8,17 +8,15 @@ import {
 import { BlurView, BlurTargetView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from "react-native-svg";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TabIcon, type TabIconName } from "../components/TabIcon";
 import { ConsultStack, HomeStack, LearningStack, ProfileStack } from "./tabStacks";
 import type { AppTabParamList } from "./types";
+import { barHeight } from "./tabBarMetrics";
+import { useT, type TranslationKey } from "../i18n";
 
 // Matches docs/design-reference/mobile-app/navbar.tsx + `.nav-glass` (global.css)
 // — the source-of-truth "Immersive Ocean" nav design. Keep these two in sync.
 const Tab = createBottomTabNavigator<AppTabParamList>();
-
-/** Icon + label row height — matches the web reference's `h-[84px]`. */
-export const TAB_BAR_HEIGHT = 84;
 
 const BAR_RADIUS = 24; // rounded-t-3xl — top corners only, bar sits flush at the bottom
 const BAR_BORDER_COLOR = "rgba(255, 255, 255, 0.10)"; // border-t border-white/10
@@ -26,8 +24,6 @@ const BAR_TINT = "rgba(8, 75, 99, 0.80)"; // bg-[#084B63]/80
 // shadow-[0px_-8px_32px_rgba(0,0,0,0.2)] — RN can't cast an upward shadow on
 // Android, so the same separation is drawn as a gradient strip above the bar.
 const BAR_SHADOW_HEIGHT = 24;
-/** Shortest the icon + label column may get before the bar grows past 84. */
-const CONTENT_MIN_HEIGHT = 56;
 // `bg-white/20 rounded-full scale-125 blur-sm` on the active tab. RN has no
 // blur filter for a view's own pixels, so the blurred bloom is drawn as a
 // radial gradient — peak opacity at the centre, feathered out to nothing.
@@ -35,30 +31,15 @@ const ACTIVE_GLOW_WIDTH = 76;
 const ACTIVE_GLOW_HEIGHT = 56;
 const ACTIVE_GLOW_OPACITY = 0.28;
 
-/**
- * Total bar height. The web reference is `h-[84px] pb-safe` under border-box,
- * so the safe-area padding squeezes the icons up *inside* 84px rather than
- * making the bar taller — only a large inset can push it past 84.
- */
-function barHeight(bottomGap: number) {
-  return Math.max(TAB_BAR_HEIGHT, CONTENT_MIN_HEIGHT + bottomGap);
-}
-
-/** Extra scroll padding so content can clear the floating tab bar. */
-export function useTabBarContentInset(extra = 16) {
-  const insets = useSafeAreaInsets();
-  return barHeight(Math.max(insets.bottom, 8)) + extra;
-}
-
 const TABS: {
   name: keyof AppTabParamList;
-  label: string;
+  labelKey: TranslationKey;
   icon: TabIconName;
 }[] = [
-  { name: "HomeTab", label: "Home", icon: "home" },
-  { name: "LearningTab", label: "Learning", icon: "school" },
-  { name: "ConsultTab", label: "Consult", icon: "medical_services" },
-  { name: "ProfileTab", label: "Profile", icon: "person" },
+  { name: "HomeTab", labelKey: "tabHome", icon: "home" },
+  { name: "LearningTab", labelKey: "tabLearning", icon: "school" },
+  { name: "ConsultTab", labelKey: "tabConsult", icon: "medical_services" },
+  { name: "ProfileTab", labelKey: "tabProfile", icon: "person" },
 ];
 
 function TabButton({
@@ -70,12 +51,13 @@ function TabButton({
   tab: (typeof TABS)[number];
   onPress: () => void;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: focused }}
-      accessibilityLabel={tab.label}
+      accessibilityLabel={t(tab.labelKey)}
       // No explicit height — the row stretches each button to the content area
       // left over after the safe-area padding.
       style={{
@@ -130,7 +112,7 @@ function TabButton({
             textAlign: "center",
           }}
         >
-          {tab.label}
+          {t(tab.labelKey)}
         </Text>
       </View>
     </Pressable>

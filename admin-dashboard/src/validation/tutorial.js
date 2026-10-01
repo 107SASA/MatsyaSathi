@@ -55,7 +55,7 @@ export function validateTutorial(values) {
     if (yt) errors[`resources.${i}.youtubeUrl`] = yt;
     if (pdf) errors[`resources.${i}.pdfUrl`] = pdf;
     if (!yt && !pdf && !r.youtubeUrl && !r.pdfUrl) {
-      errors[`resources.${i}.youtubeUrl`] = 'Provide a YouTube URL or a PDF URL';
+      errors[`resources.${i}.pdfUrl`] = 'Provide a YouTube URL or upload a PDF';
     }
     if (r.title) {
       const titleErr = strLen(r.title, 0, 200, 'Lesson title');

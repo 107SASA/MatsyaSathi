@@ -24,8 +24,9 @@ import { LoadingState, ErrorState, EmptyState } from "../../components/states";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { listCategories, listDoctors, type Doctor } from "../../api/catalog";
-import { useTabBarContentInset } from "../../navigation/AppTabs";
+import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
 import type { ConsultStackParamList } from "../../navigation/types";
+import { useT } from "../../i18n";
 
 type Props = NativeStackScreenProps<ConsultStackParamList, "Consult">;
 
@@ -40,6 +41,7 @@ export function ConsultScreen({ navigation }: Props) {
   const [iconActive, setIconActive] = useState(false);
   const debouncedQuery = useDebouncedValue(query);
   const bottomInset = useTabBarContentInset();
+  const t = useT();
 
   const scrollY = useSharedValue(0);
   const searchReveal = useSharedValue(0);
@@ -102,16 +104,16 @@ export function ConsultScreen({ navigation }: Props) {
 
   const chips: Chip[] = useMemo(
     () => [
-      { label: "All Experts", value: "all" },
+      { label: t("allExperts"), value: "all" },
       ...(categories.data?.items ?? []).map((c) => ({ label: c.name, value: c.slug })),
     ],
-    [categories.data],
+    [categories.data, t],
   );
 
   const listHeader = (
     <View style={{ paddingBottom: 8 }}>
       <Text className="font-body text-base text-white/80">
-        Connect with specialised veterinarians and consultants for your pond health.
+        {t("consultIntro")}
       </Text>
       <View className="mt-sm" style={{ marginHorizontal: -16 }}>
         <ChipRow chips={chips} selected={category} onSelect={setCategory} />
@@ -121,8 +123,9 @@ export function ConsultScreen({ navigation }: Props) {
           label=""
           value={query}
           onChangeText={setQuery}
+          appearance="solid"
           icon="search"
-          placeholder="Search by name, specialty, or fish type…"
+          placeholder={t("searchExperts")}
         />
       </View>
     </View>
@@ -134,7 +137,7 @@ export function ConsultScreen({ navigation }: Props) {
 
       <View className="px-md pb-sm pt-md">
         <View className="flex-row items-center justify-between">
-          <Text className="flex-1 font-headline text-2xl text-white">Find Aqua Experts</Text>
+          <Text className="flex-1 font-headline text-2xl text-white">{t("findExperts")}</Text>
           <Animated.View
             pointerEvents={iconActive ? "auto" : "none"}
             style={searchIconStyle}
@@ -142,9 +145,9 @@ export function ConsultScreen({ navigation }: Props) {
             <Pressable
               onPress={() => setSearchOpen((open) => !open)}
               hitSlop={8}
-              className="ml-sm h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10"
+              className="ml-sm h-10 w-10 items-center justify-center rounded-full border border-white bg-white"
             >
-              <Icon name={searchOpen ? "close" : "search"} size={20} />
+              <Icon name={searchOpen ? "close" : "search"} size={20} color="#063544" />
             </Pressable>
           </Animated.View>
         </View>
@@ -163,8 +166,9 @@ export function ConsultScreen({ navigation }: Props) {
             label=""
             value={query}
             onChangeText={setQuery}
+            appearance="solid"
             icon="search"
-            placeholder="Search by name, specialty, or fish type…"
+            placeholder={t("searchExperts")}
           />
         </Animated.View>
 
@@ -192,8 +196,8 @@ export function ConsultScreen({ navigation }: Props) {
             ) : (
               <EmptyState
                 icon="person-search"
-                title="No experts found"
-                subtitle="Try another search or category."
+                title={t("noExperts")}
+                subtitle={t("tryAnother")}
               />
             )
           }
@@ -229,6 +233,7 @@ function DoctorCard({
   onEnquire: () => void;
   onViewProfile: () => void;
 }) {
+  const t = useT();
   return (
     <GlassCard className="gap-lg p-lg">
       <View className="flex-row gap-lg">
@@ -238,7 +243,7 @@ function DoctorCard({
             <View className="flex-1 pr-sm">
               <Text className="font-title text-lg text-white">{doctor.name}</Text>
               <Text className="mt-xs font-label text-xs uppercase tracking-wider text-white/80">
-                {doctor.categories[0]?.name ?? "General Consult"}
+                {doctor.categories[0]?.name ?? t("generalConsult")}
               </Text>
             </View>
             <View className="flex-row items-center gap-xs rounded-full border border-white/20 bg-white/20 px-sm py-[2px]">
@@ -251,7 +256,7 @@ function DoctorCard({
 
           <View className="mt-sm gap-xs">
             <Row icon="history-edu" text={doctor.qualification} />
-            <Row icon="workspace-premium" text={`${doctor.experienceYears} yrs experience`} />
+            <Row icon="workspace-premium" text={t("yrsExperience", { n: doctor.experienceYears })} />
             {doctor.languages.length ? (
               <Row icon="translate" text={doctor.languages.join(", ")} />
             ) : null}
@@ -261,12 +266,12 @@ function DoctorCard({
 
       <View className="gap-md">
         <Button
-          label="WhatsApp Enquiry"
+          label={t("whatsappEnquiry")}
           icon="chat"
           variant="primary"
           onPress={onEnquire}
         />
-        <Button label="View Profile" variant="outline" onPress={onViewProfile} />
+        <Button label={t("viewProfile")} variant="outline" onPress={onViewProfile} />
       </View>
     </GlassCard>
   );

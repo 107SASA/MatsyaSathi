@@ -10,9 +10,11 @@ import { Avatar } from "../../components/Avatar";
 import { Button } from "../../components/Button";
 import { useAuthStore } from "../../store/auth";
 import { useAsyncData } from "../../hooks/useAsyncData";
-import { listMyEnquiries } from "../../api/catalog";
+import { getCachedEnquiryTotal, listMyEnquiries } from "../../api/catalog";
 import { getSavedLessons } from "../../lib/learningProgress";
-import { useTabBarContentInset } from "../../navigation/AppTabs";
+import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
+import { languageLabel, useLanguageStore, useT } from "../../i18n";
+import { clearPushToken } from "../../lib/push";
 import type { ProfileStackParamList } from "../../navigation/types";
 
 type Props = NativeStackScreenProps<ProfileStackParamList, "Profile">;
@@ -20,11 +22,15 @@ type Props = NativeStackScreenProps<ProfileStackParamList, "Profile">;
 export function ProfileScreen({ navigation }: Props) {
   const profile = useAuthStore((s) => s.profile);
   const signOut = useAuthStore((s) => s.signOut);
+  const language = useLanguageStore((s) => s.language);
+  const setLanguage = useLanguageStore((s) => s.setLanguage);
+  const t = useT();
   const bottomInset = useTabBarContentInset();
   const [savedCount, setSavedCount] = useState(0);
   const history = useAsyncData(() => listMyEnquiries({ pageSize: 1 }), [], {
     refetchOnFocus: true,
   });
+  const consultationCount = history.data?.total ?? getCachedEnquiryTotal();
 
   useFocusEffect(
     useCallback(() => {
@@ -33,19 +39,22 @@ export function ProfileScreen({ navigation }: Props) {
   );
 
   const confirmLogout = () =>
-    Alert.alert("Log out", "You'll need to verify your number again to sign back in.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Log out", style: "destructive", onPress: signOut },
+    Alert.alert(t("logoutTitle"), t("logoutBody"), [
+      { text: t("cancel"), style: "cancel" },
+      {
+        text: t("logOut"),
+        style: "destructive",
+        onPress: () => {
+          void clearPushToken().finally(signOut);
+        },
+      },
     ]);
 
   if (!profile) return null;
 
   const location = [profile.village, profile.state].filter(Boolean).join(", ");
   const density = Number(profile.stockingDensity).toLocaleString("en-IN");
-  const pond =
-    Number.isInteger(profile.pondSize) || profile.pondSize % 1 === 0
-      ? `${profile.pondSize} acres`
-      : `${profile.pondSize} acres`;
+  const pond = t("acres", { n: profile.pondSize });
 
   return (
     <Screen scroll contentBottomInset={bottomInset} contentStyle={{ gap: 24 }}>
@@ -70,56 +79,61 @@ export function ProfileScreen({ navigation }: Props) {
             className="mt-sm flex-row items-center gap-sm rounded-full border border-white/40 bg-white/10 px-lg py-sm active:bg-white/20"
           >
             <Icon name="edit" size={16} />
-            <Text className="font-label text-sm text-white">Edit Profile</Text>
+            <Text className="font-label text-sm text-white">{t("editProfile")}</Text>
           </Pressable>
         </GlassCard>
       </View>
 
       <View className="gap-sm px-md">
-        <Text className="font-title text-lg text-white">My Farm</Text>
+        <Text className="font-title text-lg text-white">{t("myFarm")}</Text>
         <View className="flex-row gap-sm">
-          <FarmStat icon="set-meal" label="Species" value={profile.species} />
-          <FarmStat icon="waves" label="Pond Size" value={pond} />
-          <FarmStat icon="grid-on" label="Density" value={`${density} / acre`} />
+          <FarmStat icon="set-meal" label={t("species")} value={profile.species} />
+          <FarmStat icon="waves" label={t("pondSize")} value={pond} />
+          <FarmStat icon="grid-on" label={t("density")} value={t("perAcre", { n: density })} />
         </View>
       </View>
 
       <View className="gap-sm px-md">
-        <Text className="font-title text-lg text-white">Settings</Text>
+        <Text className="font-title text-lg text-white">{t("settings")}</Text>
         <GlassCard className="overflow-hidden">
           <SettingRow
             icon="history"
-            label="Consultation History"
-            value={String(history.data?.total ?? 0)}
+            label={t("consultationHistory")}
+            value={consultationCount == null ? "…" : String(consultationCount)}
             onPress={() => navigation.navigate("ConsultationHistory")}
           />
           <Divider />
           <SettingRow
             icon="translate"
-            label="Language"
-            value="English"
+            label={t("language")}
+            value={languageLabel(language)}
             onPress={() =>
-              Alert.alert("Language", "The app is currently available in English.")
+              Alert.alert(t("languageTitle"), t("languageBody"), [
+                { text: t("langEn"), onPress: () => setLanguage("en") },
+                { text: t("langHi"), onPress: () => setLanguage("hi") },
+                { text: t("langBn"), onPress: () => setLanguage("bn") },
+                { text: t("cancel"), style: "cancel" },
+              ])
             }
           />
           <Divider />
           <SettingRow
             icon="notifications-none"
-            label="Notifications"
-            value="On"
+            label={t("notifications")}
+            value={t("notificationsOn")}
             onPress={() => navigation.navigate("Notifications" as never)}
           />
           <Divider />
           <SettingRow
             icon="bookmark-border"
-            label="Saved Lessons"
+            label={t("savedLessons")}
             value={String(savedCount)}
             onPress={() => navigation.navigate("SavedLessons")}
           />
           <Divider />
           <SettingRow
             icon="help-outline"
-            label="Help & Support"
+            label={t("helpSupport")}
             onPress={() => navigation.navigate("HelpSupport")}
           />
         </GlassCard>
@@ -127,7 +141,7 @@ export function ProfileScreen({ navigation }: Props) {
 
       <View className="px-md">
         <Button
-          label="Log Out"
+          label={t("logOut")}
           icon="logout"
           variant="outline"
           onPress={confirmLogout}

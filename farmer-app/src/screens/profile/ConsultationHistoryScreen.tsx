@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from "react-native";
+import * as WebBrowser from "expo-web-browser";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Screen } from "../../components/Screen";
 import { AppBar } from "../../components/AppBar";
@@ -8,9 +9,15 @@ import { Avatar } from "../../components/Avatar";
 import { LoadingState, ErrorState, EmptyState } from "../../components/states";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { useMutation } from "../../hooks/useMutation";
-import { listMyEnquiries, rateEnquiry, type MyEnquiry } from "../../api/catalog";
-import { useTabBarContentInset } from "../../navigation/AppTabs";
+import {
+  getCachedMyEnquiries,
+  listMyEnquiries,
+  rateEnquiry,
+  type MyEnquiry,
+} from "../../api/catalog";
+import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
 import type { ProfileStackParamList } from "../../navigation/types";
+import { useT } from "../../i18n";
 
 type Props = NativeStackScreenProps<ProfileStackParamList, "ConsultationHistory">;
 
@@ -24,6 +31,7 @@ function formatWhen(iso: string) {
 
 export function ConsultationHistoryScreen({ navigation }: Props) {
   const bottomInset = useTabBarContentInset();
+  const t = useT();
   const { data, error, initialLoading, refetch } = useAsyncData(
     () => listMyEnquiries({ pageSize: 50 }),
     [],
@@ -33,21 +41,22 @@ export function ConsultationHistoryScreen({ navigation }: Props) {
     onSuccess: () => refetch(),
   });
 
-  const items = data?.items ?? [];
+  const shown = data ?? getCachedMyEnquiries();
+  const items = shown?.items ?? [];
 
   return (
     <Screen scroll contentBottomInset={bottomInset} contentStyle={{ gap: 16 }}>
-      <AppBar title="Consultation History" onBack={() => navigation.goBack()} />
+      <AppBar title={t("consultationHistory")} onBack={() => navigation.goBack()} />
 
-      {initialLoading ? (
+      {initialLoading && items.length === 0 ? (
         <LoadingState />
       ) : error ? (
         <ErrorState message={error.message} onRetry={refetch} />
       ) : items.length === 0 ? (
         <EmptyState
           icon="history"
-          title="No consultations yet"
-          subtitle="When you enquire with an expert, it will show up here."
+          title={t("noConsultations")}
+          subtitle={t("noConsultationsBody")}
         />
       ) : (
         <View className="gap-md px-md">
@@ -74,6 +83,7 @@ function HistoryCard({
   busy: boolean;
   onRate: (stars: number) => void;
 }) {
+  const t = useT();
   return (
     <GlassCard className="gap-md p-lg">
       <View className="flex-row items-center gap-md">
@@ -87,7 +97,7 @@ function HistoryCard({
         <View className="min-w-0 flex-1">
           <Text className="font-title text-base text-white">{enquiry.doctor.name}</Text>
           <Text className="font-label text-xs uppercase tracking-wider text-white/70">
-            {enquiry.category?.name ?? "General consultation"}
+            {enquiry.category?.name ?? t("generalConsultation")}
           </Text>
           <Text className="mt-xs font-body text-xs text-white/60">
             {formatWhen(enquiry.createdAt)}
@@ -97,7 +107,7 @@ function HistoryCard({
 
       <View>
         <Text className="mb-xs font-label text-xs text-white/70">
-          {enquiry.rating ? "Your rating" : "Rate this consultation"}
+          {enquiry.rating ? t("yourRating") : t("rateConsultation")}
         </Text>
         <View className="flex-row gap-xs">
           {[1, 2, 3, 4, 5].map((star) => {
@@ -120,6 +130,18 @@ function HistoryCard({
           })}
         </View>
       </View>
+
+      {enquiry.prescriptionUrl ? (
+        <Pressable
+          onPress={() => WebBrowser.openBrowserAsync(enquiry.prescriptionUrl!)}
+          className="flex-row items-center justify-center gap-sm rounded-xl bg-white px-md py-sm active:opacity-80"
+        >
+          <Icon name="description" size={18} color="#063544" />
+          <Text className="font-label text-sm" style={{ color: "#063544" }}>
+            {t("viewPrescription")}
+          </Text>
+        </Pressable>
+      ) : null}
     </GlassCard>
   );
 }

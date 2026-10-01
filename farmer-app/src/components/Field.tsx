@@ -18,6 +18,8 @@ interface FieldProps extends Omit<TextInputProps, "style"> {
   error?: string;
   onBlur?: () => void;
   onFocus?: () => void;
+  /** Solid white field — used for search bars on the ocean background. */
+  appearance?: "glass" | "solid";
 }
 
 /**
@@ -37,14 +39,21 @@ export function Field({
   error,
   onBlur,
   onFocus,
+  appearance = "glass",
   ...inputProps
 }: FieldProps) {
   const [focused, setFocused] = useState(false);
+  const solid = appearance === "solid";
   const borderClass = error
     ? "border-error"
-    : focused
-      ? "border-white"
-      : "border-white/20";
+    : solid
+      ? focused
+        ? "border-[#006971]"
+        : "border-white"
+      : focused
+        ? "border-white"
+        : "border-white/20";
+  const ink = solid ? "#063544" : ocean.text;
 
   return (
     <View className="gap-xs">
@@ -52,17 +61,21 @@ export function Field({
         <Text className="px-xs font-label text-sm text-white/90">{label}</Text>
       ) : null}
       <View
-        className={`h-touch flex-row items-center rounded-xl border bg-white/10 px-md ${borderClass}`}
+        className={`h-touch flex-row items-center rounded-xl border px-md ${borderClass}`}
+        style={{ backgroundColor: solid ? "#FFFFFF" : "rgba(255,255,255,0.10)" }}
       >
         {prefix ? (
-          <Text className="mr-sm border-r border-white/20 pr-sm font-body-medium text-base text-white">
+          <Text
+            className={`mr-sm border-r pr-sm font-body-medium text-base ${solid ? "border-[#063544]/15" : "border-white/20 text-white"}`}
+            style={solid ? { color: ink } : undefined}
+          >
             {prefix}
           </Text>
         ) : null}
         <TextInput
           value={value}
           onChangeText={onChangeText}
-          placeholderTextColor="rgba(255,255,255,0.45)"
+          placeholderTextColor={solid ? "rgba(6,53,68,0.45)" : "rgba(255,255,255,0.45)"}
           onFocus={() => {
             setFocused(true);
             onFocus?.();
@@ -71,15 +84,17 @@ export function Field({
             setFocused(false);
             onBlur?.();
           }}
-          style={{ flex: 1, color: ocean.text, fontFamily: "Manrope_400Regular", fontSize: 16 }}
+          style={{ flex: 1, color: ink, fontFamily: "Manrope_400Regular", fontSize: 16 }}
           {...inputProps}
         />
         {endAdornment ? (
           endAdornment
         ) : suffix ? (
-          <Text className="ml-sm font-label text-sm text-white/80">{suffix}</Text>
+          <Text className={`ml-sm font-label text-sm ${solid ? "" : "text-white/80"}`} style={solid ? { color: ink } : undefined}>
+            {suffix}
+          </Text>
         ) : icon ? (
-          <Icon name={icon} size={20} color="rgba(255,255,255,0.6)" />
+          <Icon name={icon} size={20} color={solid ? "#063544" : "rgba(255,255,255,0.6)"} />
         ) : null}
       </View>
       {error ? (

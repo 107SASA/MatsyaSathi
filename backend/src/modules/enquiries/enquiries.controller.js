@@ -1,4 +1,6 @@
 import { asyncHandler } from '../../lib/asyncHandler.js';
+import { badRequest } from '../../lib/httpError.js';
+import { uploadDocument } from '../uploads/uploads.service.js';
 import * as enquiries from './enquiries.service.js';
 
 export const create = asyncHandler(async (req, res) => {
@@ -19,4 +21,19 @@ export const rate = asyncHandler(async (req, res) => {
 
 export const update = asyncHandler(async (req, res) => {
   res.json(await enquiries.updateEnquiry(req.params.id, req.body));
+});
+
+export const prescription = asyncHandler(async (req, res) => {
+  if (!req.file) throw badRequest('No file was uploaded.');
+  const uploaded = await uploadDocument({
+    buffer: req.file.buffer,
+    originalName: req.file.originalname,
+    kind: 'PRESCRIPTION',
+  });
+  res.status(201).json(
+    await enquiries.attachPrescription(req.params.id, {
+      url: uploaded.url,
+      fileName: uploaded.fileName,
+    }),
+  );
 });

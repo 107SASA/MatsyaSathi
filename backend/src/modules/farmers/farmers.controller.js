@@ -19,6 +19,10 @@ export const updateMe = asyncHandler(async (req, res) => {
   res.json(row);
 });
 
+export const setPushToken = asyncHandler(async (req, res) => {
+  res.json(await farmers.setOwnPushToken(req.user, req.body.pushToken));
+});
+
 // --- Admin ------------------------------------------------------------------
 export const list = asyncHandler(async (req, res) => {
   res.json(await farmers.listFarmers(req.query));

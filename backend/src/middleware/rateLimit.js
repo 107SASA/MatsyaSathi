@@ -21,12 +21,18 @@ const sliding = {
   legacyHeaders: false,
 };
 
-// Applied to every request except health / CORS preflight.
+const pathOf = (req) => (req.originalUrl || '').split('?')[0];
+
+// Meta retries webhooks aggressively; they are authenticated by HMAC instead.
+const isWebhook = (req) => pathOf(req).startsWith('/webhooks');
+
+// Applied to every request except health / CORS preflight / webhooks.
 export const globalLimiter = rateLimit({
   ...sliding,
   max: 300,
   store: slidingStore('global:'),
-  skip: (req) => req.path === '/health' || req.method === 'OPTIONS',
+  skip: (req) =>
+    req.method === 'OPTIONS' || pathOf(req) === '/health' || isWebhook(req),
   message: json('Too many requests, please try again later.'),
 });
 
@@ -45,8 +51,9 @@ export const mutationLimiter = rateLimit({
   store: slidingStore('mut:'),
   skip: (req) =>
     req.method === 'OPTIONS' ||
-    req.path === '/health' ||
-    req.originalUrl.startsWith('/auth') ||
+    pathOf(req) === '/health' ||
+    pathOf(req).startsWith('/auth') ||
+    isWebhook(req) ||
     !['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method),
   message: json('Too many changes, please try again later.'),
 });

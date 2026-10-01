@@ -4,6 +4,8 @@ import { toDirectImageUrl } from '../../lib/imageUrl.js';
 import { toSkipTake, paginated } from '../../lib/pagination.js';
 import { resolveFarmerFromToken } from '../farmers/farmers.service.js';
 import { notifyAdmins } from '../admin-alerts/admin-alerts.service.js';
+import { pushToFarmer } from '../notifications/notifications.push.js';
+import { logger } from '../../config/logger.js';
 
 const listInclude = {
   farmer: {
@@ -178,10 +180,16 @@ export async function listMyEnquiries(user, { page, pageSize }) {
   }
 
   const where = { farmerId: farmer.id };
+  // The caller is this farmer — skip their own profile row so the history
+  // payload stays small.
+  const mineInclude = {
+    doctor: listInclude.doctor,
+    category: listInclude.category,
+  };
   const [items, total] = await Promise.all([
     prisma.enquiry.findMany({
       where,
-      include: listInclude,
+      include: mineInclude,
       orderBy: { createdAt: 'desc' },
       ...toSkipTake({ page, pageSize }),
     }),
@@ -268,6 +276,43 @@ export async function updateEnquiry(id, { status, doctorId }) {
       : `${who}'s enquiry was updated.`,
     linkPath: '/enquiries',
     entityId: row.id,
+  });
+
+  return row;
+}
+
+/** Admin: attach a prescription file (already uploaded to the bucket). */
+export async function attachPrescription(id, { url, fileName }) {
+  const existing = await prisma.enquiry.findUnique({ where: { id } });
+  if (!existing) throw notFound('Enquiry not found.');
+
+  const row = serialize(
+    await prisma.enquiry.update({
+      where: { id },
+      data: {
+        prescriptionUrl: url,
+        prescriptionFileName: fileName,
+        prescribedAt: new Date(),
+      },
+      include: listInclude,
+    }),
+  );
+
+  const who = row.farmer?.name ?? 'the farmer';
+  await notifyAdmins({
+    type: 'ENQUIRY_UPDATED',
+    title: `Prescription added for ${who}`,
+    body: `A prescription was uploaded on ${who}'s consultation with ${row.doctor?.name ?? 'the expert'}.`,
+    linkPath: '/enquiries',
+    entityId: row.id,
+  });
+
+  pushToFarmer(existing.farmerId, {
+    title: 'Prescription ready',
+    body: 'Your aqua expert added a prescription. Open Consultation History to view it.',
+    data: { enquiryId: id, type: 'prescription' },
+  }).catch((err) => {
+    logger.warn('enquiries.prescription.push_failed', { id, err: err.message });
   });
 
   return row;

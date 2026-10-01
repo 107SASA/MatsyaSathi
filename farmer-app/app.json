@@ -23,7 +23,7 @@
     "android": {
       "package": "in.matsyasathi.farmer",
       "adaptiveIcon": {
-        "backgroundColor": "#2BBFD4",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -53,9 +53,15 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#2BBFD4",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/splash-icon.png",
           "imageWidth": 180
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#006971"
         }
       ],
       "expo-web-browser",

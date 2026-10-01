@@ -10,6 +10,7 @@ import DoctorsPage from './pages/DoctorsPage.jsx';
 import CategoriesPage from './pages/CategoriesPage.jsx';
 import EnquiriesPage from './pages/EnquiriesPage.jsx';
 import TutorialsPage from './pages/TutorialsPage.jsx';
+import InboxPage from './pages/InboxPage.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
 import AlertsPage from './pages/AlertsPage.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
@@ -60,6 +61,14 @@ export default function App() {
           element={
             <RequirePermission module="enquiries">
               <EnquiriesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="inbox"
+          element={
+            <RequirePermission module="inbox">
+              <InboxPage />
             </RequirePermission>
           }
         />

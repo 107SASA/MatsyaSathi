@@ -7,6 +7,7 @@ export const ALERT_TYPES = [
   'LEARNING_UPLOADED',
   'FARMER_ISSUE',
   'SYSTEM',
+  'WHATSAPP_HANDOFF',
 ];
 
 export const ALERT_META = {
@@ -38,6 +39,11 @@ export const ALERT_META = {
   SYSTEM: {
     icon: 'campaign',
     label: 'System alert',
+    tone: 'bg-error-container text-on-error-container',
+  },
+  WHATSAPP_HANDOFF: {
+    icon: 'support_agent',
+    label: 'WhatsApp handoff',
     tone: 'bg-error-container text-on-error-container',
   },
 };

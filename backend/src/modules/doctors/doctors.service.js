@@ -9,7 +9,7 @@ const withCategories = {
   categories: { include: { category: true }, orderBy: { category: { name: 'asc' } } },
 };
 
-/** Flatten the DoctorCategory join rows into a plain category array. */
+/** Admin shape: every column, with the DoctorCategory join rows flattened. */
 function serialize(doctor) {
   if (!doctor) return doctor;
   const { categories, photoUrl, ...rest } = doctor;
@@ -17,6 +17,35 @@ function serialize(doctor) {
     ...rest,
     photoUrl: toDirectImageUrl(photoUrl),
     categories: (categories ?? []).map((dc) => dc.category),
+  };
+}
+
+/**
+ * Public shape for farmers / anonymous callers. An explicit allow-list, so a
+ * new column is private until added here. Never phone or email: farmers reach
+ * experts through the Matsya Sathi WhatsApp number.
+ */
+function serializePublic(doctor) {
+  if (!doctor) return doctor;
+  return {
+    id: doctor.id,
+    name: doctor.name,
+    qualification: doctor.qualification,
+    registrationNumber: doctor.registrationNumber,
+    experienceYears: doctor.experienceYears,
+    about: doctor.about,
+    photoUrl: toDirectImageUrl(doctor.photoUrl),
+    languages: doctor.languages,
+    isActive: doctor.isActive,
+    verificationStatus: doctor.verificationStatus,
+    rating: doctor.rating,
+    createdAt: doctor.createdAt,
+    updatedAt: doctor.updatedAt,
+    categories: (doctor.categories ?? []).map((dc) => ({
+      id: dc.category.id,
+      name: dc.category.name,
+      slug: dc.category.slug,
+    })),
   };
 }
 
@@ -44,18 +73,21 @@ async function assertCategoriesExist(categoryIds) {
  *
  * `status` is an admin-only knob: omitted or 'active' → only active doctors
  * (the behaviour farmers rely on); 'inactive' → only deactivated; 'all' → both.
+ * Non-admins (`full: false`) always get active doctors in the public shape, and
+ * `q` does not match phone / email (no contact-detail probing).
  */
-export async function listActiveDoctors({ q, category, status, page, pageSize }) {
+export async function listActiveDoctors({ q, category, status, page, pageSize }, { full = false } = {}) {
   const where = {};
-  if (status === 'inactive') where.isActive = false;
-  else if (status !== 'all') where.isActive = true;
+  if (full && status === 'inactive') where.isActive = false;
+  else if (!full || status !== 'all') where.isActive = true;
 
   if (q) {
     where.OR = [
       { name: { contains: q, mode: 'insensitive' } },
       { qualification: { contains: q, mode: 'insensitive' } },
-      { phone: { contains: q } },
-      { email: { contains: q, mode: 'insensitive' } },
+      ...(full
+        ? [{ phone: { contains: q } }, { email: { contains: q, mode: 'insensitive' } }]
+        : []),
     ];
   }
 
@@ -77,17 +109,17 @@ export async function listActiveDoctors({ q, category, status, page, pageSize })
     prisma.doctor.count({ where }),
   ]);
 
-  return paginated(rows.map(serialize), total, { page, pageSize });
+  return paginated(rows.map(full ? serialize : serializePublic), total, { page, pageSize });
 }
 
 /** Public: a single ACTIVE doctor. Inactive doctors read as "not found". */
-export async function getActiveDoctor(id) {
+export async function getActiveDoctor(id, { full = false } = {}) {
   const doctor = await prisma.doctor.findFirst({
     where: { id, isActive: true },
     include: withCategories,
   });
   if (!doctor) throw notFound('Doctor not found.');
-  return serialize(doctor);
+  return full ? serialize(doctor) : serializePublic(doctor);
 }
 
 /** Admin: create a doctor and attach categories. */

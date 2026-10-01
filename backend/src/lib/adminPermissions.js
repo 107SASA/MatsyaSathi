@@ -29,6 +29,11 @@ export const ADMIN_MODULES = [
     description: 'View consultations and mark them resolved.',
   },
   {
+    key: 'inbox',
+    label: 'WhatsApp Inbox',
+    description: 'Read and reply to farmer WhatsApp conversations.',
+  },
+  {
     key: 'tutorials',
     label: 'Learning Management',
     description: 'Publish and update farmer learning material.',

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import { verifyToken, ADMIN_ROLES } from '../modules/auth/tokens.js';
+import { verifyToken, ROLES } from '../modules/auth/tokens.js';
 
 /**
  * Request-scoped RLS claims written into PostgreSQL via SET LOCAL
@@ -73,10 +73,12 @@ function claimsFromAccessHeader(req) {
   }
 }
 
+// Roles a signed token may carry. SERVICE / AUTH are never accepted from a
+// token - they are only set server-side.
+const JWT_ROLES = Object.freeze(Object.values(ROLES));
+
 function storeFromJwt(payload) {
-  const role = payload.role && ADMIN_ROLES.includes(payload.role)
-    ? payload.role
-    : payload.role || 'ANON';
+  const role = JWT_ROLES.includes(payload.role) ? payload.role : 'ANON';
   return {
     role,
     userId: payload.sub ?? '',

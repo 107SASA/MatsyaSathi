@@ -16,8 +16,9 @@ import { useAsyncData } from "../../hooks/useAsyncData";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { listCategories, listTutorials, type Tutorial, isVideoCourse, isPdfOnly, lessonResources } from "../../api/catalog";
 import { getResumeLesson, type SavedLesson } from "../../lib/learningProgress";
-import { useTabBarContentInset } from "../../navigation/AppTabs";
+import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
 import type { LearningStackParamList } from "../../navigation/types";
+import { useT } from "../../i18n";
 
 type Props = NativeStackScreenProps<LearningStackParamList, "Learning">;
 
@@ -27,6 +28,7 @@ export function LearningScreen({ navigation }: Props) {
   const [lastLesson, setLastLesson] = useState<SavedLesson | null>(null);
   const debouncedQuery = useDebouncedValue(query);
   const bottomInset = useTabBarContentInset();
+  const t = useT();
 
   useFocusEffect(
     useCallback(() => {
@@ -47,10 +49,10 @@ export function LearningScreen({ navigation }: Props) {
 
   const chips: Chip[] = useMemo(
     () => [
-      { label: "All Topics", value: "all" },
+      { label: t("allTopics"), value: "all" },
       ...(categories.data?.items ?? []).map((c) => ({ label: c.name, value: c.slug })),
     ],
-    [categories.data],
+    [categories.data, t],
   );
 
   const items = tutorials.data?.items ?? [];
@@ -68,8 +70,9 @@ export function LearningScreen({ navigation }: Props) {
           label=""
           value={query}
           onChangeText={setQuery}
+          appearance="solid"
           icon="search"
-          placeholder="Search courses, guides, or species…"
+          placeholder={t("searchCourses")}
         />
       </View>
 
@@ -100,27 +103,27 @@ export function LearningScreen({ navigation }: Props) {
           featured ? null : (
             <EmptyState
               icon="video-library"
-              title="No tutorials found"
-              subtitle="Try another search or category."
+              title={t("noTutorials")}
+              subtitle={t("tryAnother")}
             />
           )
         ) : (
           <>
             <View className="gap-md">
               <View className="flex-row items-center justify-between">
-                <Text className="font-title text-lg text-white">Video Courses</Text>
+                <Text className="font-title text-lg text-white">{t("videoCourses")}</Text>
                 <Pressable
                   onPress={() => navigation.navigate("VideoCourses")}
                   className="flex-row items-center gap-xs"
                   hitSlop={8}
                 >
-                  <Text className="font-label text-sm text-white/90">See all</Text>
+                  <Text className="font-label text-sm text-white/90">{t("seeAll")}</Text>
                   <Icon name="arrow-forward" size={14} color="rgba(255,255,255,0.9)" />
                 </Pressable>
               </View>
               {videos.length === 0 ? (
                 <Text className="font-body text-sm text-white/60">
-                  No video courses in this topic.
+                  {t("noVideos")}
                 </Text>
               ) : (
                 videos.map((item) => (
@@ -134,10 +137,10 @@ export function LearningScreen({ navigation }: Props) {
             </View>
 
             <View className="gap-md">
-              <Text className="font-title text-lg text-white">Downloadable Resources</Text>
+              <Text className="font-title text-lg text-white">{t("downloadable")}</Text>
               {pdfs.length === 0 ? (
                 <Text className="font-body text-sm text-white/60">
-                  No PDF guides in this topic.
+                  {t("noPdfs")}
                 </Text>
               ) : (
                 pdfs.map((item) => (
@@ -182,6 +185,7 @@ function ResumeLessonCard({
   lesson: SavedLesson;
   onResume: () => void;
 }) {
+  const t = useT();
   const pct = Math.max(0, Math.min(100, Math.round(lesson.progressPercent ?? 0)));
   const started = pct > 0;
 
@@ -203,13 +207,13 @@ function ResumeLessonCard({
             </Text>
             <Text className="mt-1 font-title text-lg text-white">{lesson.title}</Text>
           </View>
-          <Text className="font-label text-sm text-white/90">{pct}% Done</Text>
+          <Text className="font-label text-sm text-white/90">{t("percentDone", { n: pct })}</Text>
         </View>
         <View className="h-2 overflow-hidden rounded-full border border-white/10 bg-white/20">
           <View className="h-full rounded-full bg-white" style={{ width: `${pct}%` }} />
         </View>
         <Button
-          label={started ? "Resume Lesson" : "Start Lesson"}
+          label={started ? t("resumeLesson") : t("startLesson")}
           variant="glass"
           fullWidth={false}
           className="self-start"

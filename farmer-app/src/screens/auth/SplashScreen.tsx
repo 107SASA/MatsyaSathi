@@ -85,9 +85,14 @@ export function SplashScreen({ navigation }: Props) {
       <View className="items-center gap-xl px-lg">
         <Animated.View style={logoStyle} className="items-center gap-lg">
           <Logo size={148} glass />
-          <Text className="font-display text-3xl tracking-tight text-white">
-            Matsya Sathi
-          </Text>
+          <View className="items-center gap-xs">
+            <Text className="font-display text-3xl tracking-tight text-white">
+              Matsya Sathi
+            </Text>
+            <Text className="font-label text-xs uppercase tracking-[3px] text-[#7fe8f5]">
+              Powered by Aqua Doctor Solutions
+            </Text>
+          </View>
         </Animated.View>
 
         <Animated.View
@@ -106,9 +111,6 @@ export function SplashScreen({ navigation }: Props) {
             <WaveRing delay={800} />
             <WaveRing delay={1600} />
           </View>
-          <Text className="font-label text-xs uppercase tracking-[3px] text-[#7fe8f5]">
-            Powered by Aqua Doctor Solutions
-          </Text>
         </Animated.View>
       </View>
     </Screen>

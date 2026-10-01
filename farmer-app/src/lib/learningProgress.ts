@@ -61,9 +61,13 @@ export async function getLastLesson(): Promise<SavedLesson | null> {
   return parsed?.id ? parsed : null;
 }
 
+let savedLessonsCache: SavedLesson[] | null = null;
+
 export async function getSavedLessons(): Promise<SavedLesson[]> {
+  if (savedLessonsCache) return savedLessonsCache;
   const list = await readJson<SavedLesson[]>(SAVED_KEY, []);
-  return Array.isArray(list) ? list.filter((l) => l?.id) : [];
+  savedLessonsCache = Array.isArray(list) ? list.filter((l) => l?.id) : [];
+  return savedLessonsCache;
 }
 
 export async function isLessonSaved(id: string): Promise<boolean> {
@@ -87,10 +91,12 @@ export async function toggleSavedLesson(lesson: SavedLesson): Promise<boolean> {
   const exists = list.some((l) => l.id === lesson.id);
   if (exists) {
     const next = list.filter((l) => l.id !== lesson.id);
+    savedLessonsCache = next;
     await writeJson(SAVED_KEY, next);
     return false;
   }
   const next = [lesson, ...list].slice(0, 40);
+  savedLessonsCache = next;
   await writeJson(SAVED_KEY, next);
   await rememberLesson(lesson);
   return true;

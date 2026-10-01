@@ -27,6 +27,32 @@ const envSchema = z.object({
     .optional()
     .default('https://cpaas.messagecentral.com'),
 
+  // "mock": log outbound WhatsApp messages, never call Meta.
+  // "live": send/receive through the WhatsApp Cloud API.
+  WHATSAPP_MODE: z.enum(['mock', 'live']).default('mock'),
+
+  // Required when WHATSAPP_MODE=live. Never expose these to the frontend.
+  WHATSAPP_PHONE_NUMBER_ID: z.string().trim().optional().default(''),
+  WHATSAPP_ACCESS_TOKEN: z.string().trim().optional().default(''),
+  WHATSAPP_APP_SECRET: z.string().trim().optional().default(''),
+  WHATSAPP_VERIFY_TOKEN: z.string().trim().optional().default(''),
+  WHATSAPP_GRAPH_VERSION: z
+    .string()
+    .trim()
+    .regex(/^v\d+\.\d+$/, 'WHATSAPP_GRAPH_VERSION must look like v21.0')
+    .default('v21.0'),
+  // Approved template used outside Meta's 24h customer-service window. Its body
+  // must take exactly one {{1}} parameter (the agent's message text).
+  WHATSAPP_TEMPLATE_NAME: z.string().trim().optional().default(''),
+  WHATSAPP_TEMPLATE_LANGUAGE: z.string().trim().min(2).default('en'),
+
+  // "off":  inbound messages wait in the admin inbox (no AI).
+  // "live": the Claude agent answers BOT conversations. Needs ANTHROPIC_API_KEY.
+  WHATSAPP_AI_MODE: z.enum(['off', 'live']).default('off'),
+  ANTHROPIC_API_KEY: z.string().trim().optional().default(''),
+  // Alert admins when a handoff has had no agent reply for this long.
+  WHATSAPP_HANDOFF_SLA_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+
   ALLOWED_ORIGINS: z
     .string()
     .min(1, 'ALLOWED_ORIGINS is required (comma-separated list, never "*")'),
@@ -67,6 +93,31 @@ const envSchema = z.object({
           message: 'MESSAGE_CENTRAL_AUTH_TOKEN is required when OTP_MODE=sms.',
         });
       }
+    }
+
+    if (env.WHATSAPP_MODE === 'live') {
+      for (const key of [
+        'WHATSAPP_PHONE_NUMBER_ID',
+        'WHATSAPP_ACCESS_TOKEN',
+        'WHATSAPP_APP_SECRET',
+        'WHATSAPP_VERIFY_TOKEN',
+      ]) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [key],
+            message: `${key} is required when WHATSAPP_MODE=live.`,
+          });
+        }
+      }
+    }
+
+    if (env.WHATSAPP_AI_MODE === 'live' && !env.ANTHROPIC_API_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['ANTHROPIC_API_KEY'],
+        message: 'ANTHROPIC_API_KEY is required when WHATSAPP_AI_MODE=live.',
+      });
     }
 
     const upstashUrl = env.UPSTASH_REDIS_REST_URL;
@@ -120,6 +171,16 @@ const envSchema = z.object({
       });
     }
 
+    // Mock WhatsApp logs message bodies + phone numbers and silently drops
+    // farmer replies - never in production.
+    if (env.WHATSAPP_MODE === 'mock') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['WHATSAPP_MODE'],
+        message: 'WHATSAPP_MODE=mock is not allowed in production (it logs messages).',
+      });
+    }
+
     // A real, non-placeholder JWT secret.
     const weak =
       env.JWT_SECRET.length < 32 ||
@@ -164,6 +225,21 @@ export const config = Object.freeze({
     customerId: env.MESSAGE_CENTRAL_CUSTOMER_ID,
     authToken: env.MESSAGE_CENTRAL_AUTH_TOKEN,
     baseUrl: env.MESSAGE_CENTRAL_BASE_URL.replace(/\/+$/, ''),
+  }),
+  whatsapp: Object.freeze({
+    mode: env.WHATSAPP_MODE,
+    phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID,
+    accessToken: env.WHATSAPP_ACCESS_TOKEN,
+    appSecret: env.WHATSAPP_APP_SECRET,
+    verifyToken: env.WHATSAPP_VERIFY_TOKEN,
+    graphVersion: env.WHATSAPP_GRAPH_VERSION,
+    template: Object.freeze({
+      name: env.WHATSAPP_TEMPLATE_NAME,
+      language: env.WHATSAPP_TEMPLATE_LANGUAGE,
+    }),
+    aiMode: env.WHATSAPP_AI_MODE,
+    anthropicApiKey: env.ANTHROPIC_API_KEY,
+    handoffSlaMs: env.WHATSAPP_HANDOFF_SLA_MINUTES * 60 * 1000,
   }),
   allowedOrigins: Object.freeze(
     env.ALLOWED_ORIGINS.split(',')

@@ -10,6 +10,7 @@ import { LoadingState, ErrorState, EmptyState } from "../../components/states";
 import { useNotifications } from "../../providers/NotificationsProvider";
 import type { AppNotification } from "../../api/notifications";
 import type { RootStackParamList } from "../../navigation/types";
+import { useT } from "../../i18n";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Notifications">;
 
@@ -29,6 +30,7 @@ function timeAgo(iso: string): string {
 export function NotificationsScreen({ navigation }: Props) {
   const { notifications, loading, error, refresh, markAllRead } =
     useNotifications();
+  const t = useT();
   const [refreshing, setRefreshing] = useState(false);
 
   // Which items were unread when the screen opened — kept so the "New" accent
@@ -62,7 +64,7 @@ export function NotificationsScreen({ navigation }: Props) {
 
   return (
     <Screen>
-      <AppBar title="Notifications" onBack={() => navigation.goBack()} />
+      <AppBar title={t("notifications")} onBack={() => navigation.goBack()} />
 
       {loading && notifications.length === 0 ? (
         <LoadingState />
@@ -85,8 +87,8 @@ export function NotificationsScreen({ navigation }: Props) {
           ListEmptyComponent={
             <EmptyState
               icon="notifications-none"
-              title="No notifications yet"
-              subtitle="Alerts and advisories from Matsya Sathi will show up here."
+              title={t("noNotifications")}
+              subtitle={t("noNotificationsBody")}
             />
           }
           renderItem={({ item }) => (

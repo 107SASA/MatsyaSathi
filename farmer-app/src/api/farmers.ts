@@ -27,3 +27,11 @@ export function updateMyProfile(
 ) {
   return apiFetch<FarmerProfile>("/farmers/me", { method: "PATCH", body });
 }
+
+/** Store or clear the Expo push token for this signed-in device. */
+export function savePushToken(pushToken: string | null) {
+  return apiFetch<{ ok: true }>("/farmers/me/push-token", {
+    method: "PATCH",
+    body: { pushToken },
+  });
+}

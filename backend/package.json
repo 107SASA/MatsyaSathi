@@ -15,7 +15,8 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "seed": "node prisma/seed.js",
-    "create-admin": "node scripts/create-admin.js"
+    "create-admin": "node scripts/create-admin.js",
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.js\""
   },
   "prisma": {
     "seed": "node prisma/seed.js"
@@ -25,6 +26,7 @@
     "deepmerge-ts": "^8.0.2"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.128.0",
     "@aws-sdk/client-s3": "^3.1139.0",
     "@prisma/client": "^6.19.3",
     "bcrypt": "^6.0.0",

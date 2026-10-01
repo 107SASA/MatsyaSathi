@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import { validate, emptyBodySchema } from '../../lib/validate.js';
-import { authGuard, requireAdmin } from '../../middleware/auth.js';
+import { authGuard, optionalAuth, requireAdmin } from '../../middleware/auth.js';
 import {
   listDoctorsQuery,
   doctorIdParam,
@@ -13,8 +13,8 @@ import * as controller from './doctors.controller.js';
 const router = Router();
 
 // --- Public: farmers only ever see isActive=true doctors -------------------
-router.get('/', validate(listDoctorsQuery, 'query'), controller.list);
-router.get('/:id', validate(doctorIdParam, 'params'), controller.detail);
+router.get('/', optionalAuth, validate(listDoctorsQuery, 'query'), controller.list);
+router.get('/:id', optionalAuth, validate(doctorIdParam, 'params'), controller.detail);
 
 // --- Admin --------------------------------------------------------------------
 router.post(

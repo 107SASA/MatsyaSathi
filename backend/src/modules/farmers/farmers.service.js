@@ -12,8 +12,10 @@ import { notifyAdmins } from '../admin-alerts/admin-alerts.service.js';
 
 function serializeFarmer(farmer) {
   if (!farmer) return farmer;
+  const rest = { ...farmer };
+  delete rest.pushToken;
   return {
-    ...farmer,
+    ...rest,
     photoUrl: toDirectImageUrl(farmer.photoUrl),
   };
 }
@@ -108,6 +110,30 @@ export async function updateOwnProfile(user, data) {
   return serializeFarmer(
     await prisma.farmer.update({ where: { id: farmer.id }, data: withPhoto(data) }),
   );
+}
+
+/** Farmer: store or clear the Expo push token for this device. */
+export async function setOwnPushToken(user, pushToken) {
+  const farmer = await resolveFarmerFromToken(user);
+  if (!farmer) {
+    throw notFound('No farmer profile yet. Complete onboarding first.');
+  }
+  if (farmer.blocked) {
+    throw forbidden('This account has been blocked. Contact support.');
+  }
+
+  if (pushToken) {
+    await prisma.farmer.updateMany({
+      where: { pushToken, NOT: { id: farmer.id } },
+      data: { pushToken: null },
+    });
+  }
+
+  await prisma.farmer.update({
+    where: { id: farmer.id },
+    data: { pushToken },
+  });
+  return { ok: true };
 }
 
 /** Admin: list / search farmers. */

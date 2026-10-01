@@ -9,6 +9,7 @@ export const ADMIN_ALERT_TYPES = /** @type {const} */ ([
   'LEARNING_UPLOADED',
   'FARMER_ISSUE',
   'SYSTEM',
+  'WHATSAPP_HANDOFF',
 ]);
 
 export const listAdminAlertsQuery = z
@@ -21,6 +22,7 @@ export const listAdminAlertsQuery = z
         'LEARNING_UPLOADED',
         'FARMER_ISSUE',
         'SYSTEM',
+        'WHATSAPP_HANDOFF',
       ])
       .optional(),
     unread: z

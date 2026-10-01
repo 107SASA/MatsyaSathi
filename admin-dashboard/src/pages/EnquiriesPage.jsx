@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { api } from '../lib/api.js';
@@ -31,6 +31,7 @@ export default function EnquiriesPage() {
   const [selected, setSelected] = useState(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  const prescriptionInput = useRef(null);
 
   const params = useMemo(() => {
     const p = { page, pageSize: 15 };
@@ -51,6 +52,25 @@ export default function EnquiriesPage() {
   const enquiry = selected ? (items.find((e) => e.id === selected.id) ?? selected) : null;
   const farmer = enquiry?.farmer;
   const doctor = enquiry?.doctor;
+
+  const uploadPrescription = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !enquiry) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const { data: updated } = await api.post(`/enquiries/${enquiry.id}/prescription`, formData);
+      setSelected(updated);
+      refetch();
+    } catch (err) {
+      setActionError(getApiErrorMessage(err, 'Could not upload the prescription.'));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const patchEnquiry = async (body) => {
     if (!enquiry) return;
@@ -338,6 +358,42 @@ export default function EnquiriesPage() {
                   <option value={doctor.id}>{doctor.name}</option>
                 ) : null}
               </SelectField>
+            </div>
+
+            <div className="mt-5">
+              <p className="mb-2 text-label-md font-medium uppercase tracking-wider text-on-surface-variant">
+                Prescription
+              </p>
+              {enquiry.prescriptionUrl ? (
+                <a
+                  href={enquiry.prescriptionUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mb-3 block text-label-md text-primary hover:underline"
+                >
+                  {enquiry.prescriptionFileName || 'View prescription'}
+                </a>
+              ) : (
+                <p className="mb-3 text-body-md text-on-surface-variant">
+                  No prescription uploaded yet. The farmer will see it in Consultation History.
+                </p>
+              )}
+              <input
+                ref={prescriptionInput}
+                type="file"
+                accept="application/pdf,image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={uploadPrescription}
+              />
+              <Button
+                variant="secondary"
+                icon="upload_file"
+                busy={busy}
+                disabled={busy}
+                onClick={() => prescriptionInput.current?.click()}
+              >
+                {enquiry.prescriptionUrl ? 'Replace prescription' : 'Add prescription'}
+              </Button>
             </div>
 
             {actionError ? <p className="mt-3 text-label-md text-error">{actionError}</p> : null}

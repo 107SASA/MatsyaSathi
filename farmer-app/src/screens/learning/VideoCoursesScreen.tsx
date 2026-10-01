@@ -8,7 +8,7 @@ import { Icon } from "../../components/Icon";
 import { LoadingState, ErrorState, EmptyState } from "../../components/states";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { listTutorials, type Tutorial, isVideoCourse, lessonResources } from "../../api/catalog";
-import { useTabBarContentInset } from "../../navigation/AppTabs";
+import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
 import type { LearningStackParamList } from "../../navigation/types";
 
 type Props = NativeStackScreenProps<LearningStackParamList, "VideoCourses">;

@@ -79,6 +79,12 @@ export const listFarmerContactsQuery = z
   })
   .strict();
 
+export const pushTokenSchema = z
+  .object({
+    pushToken: z.union([z.string().trim().min(20).max(200), z.null()]),
+  })
+  .strict();
+
 export const farmerIdParam = z.object({ id: z.string().min(1) }).strict();
 
 export const blockFarmerSchema = z.object({ blocked: z.boolean() }).strict();

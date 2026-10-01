@@ -9,7 +9,7 @@ import { Button } from "../../components/Button";
 import { LoadingState, ErrorState } from "../../components/states";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { getDoctor } from "../../api/catalog";
-import { useTabBarContentInset } from "../../navigation/AppTabs";
+import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
 import type { ConsultStackParamList } from "../../navigation/types";
 
 type Props = NativeStackScreenProps<ConsultStackParamList, "DoctorProfile">;

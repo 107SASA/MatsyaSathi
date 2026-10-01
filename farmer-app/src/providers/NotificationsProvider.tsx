@@ -15,26 +15,16 @@ import {
   type AppNotification,
 } from "../api/notifications";
 import { selectIsAuthenticated, useAuthStore } from "../store/auth";
+import { pushNativeAvailable, syncPushToken } from "../lib/push";
 
 /**
- * In-app notification delivery (Stage 12).
- * ----------------------------------------
- * Admins compose broadcasts in the dashboard; this provider is how farmers
- * receive them. It polls `GET /notifications/mine` when the app comes to the
- * foreground (and on a slow timer while it stays open), exposes the unread
- * count for the bell badge, and acknowledges reads. Zero external dependency,
- * zero cost.
- *
- * FUTURE — real push notifications (Firebase Cloud Messaging, free Spark plan):
- *   The backend already calls a disabled `dispatchPush()` hook on every
- *   broadcast (see backend `notifications.push.js`). To add real push:
- *     1. `npx expo install expo-notifications`
- *     2. request permission + get an FCM device token after login
- *     3. POST the token to the backend (new `PATCH /farmers/me/push-token`)
- *     4. handle `Notifications.addNotificationReceivedListener` here by calling
- *        `refresh()` so the badge and list stay in sync
- *   Keep this polling path as the fallback — a farmer may deny the OS prompt.
- *   Do NOT wire FCM now.
+ * Notification delivery.
+ * ---------------------
+ * Admins compose broadcasts in the dashboard. This provider:
+ *   - registers an Expo push token so the OS can deliver them when the app
+ *     is closed (requires a dev/store build, not Expo Go)
+ *   - polls `GET /notifications/mine` on foreground as the in-app fallback
+ *   - refreshes the badge when a push arrives while the app is open
  */
 
 interface NotificationsContextValue {
@@ -117,15 +107,58 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     [refresh],
   );
 
-  // Load on sign-in; clear on sign-out.
+  // Load on sign-in; clear on sign-out. Also register for OS push.
   useEffect(() => {
     if (isAuthenticated) {
       refresh();
+      void syncPushToken();
     } else {
       setNotifications([]);
       setUnreadCount(0);
       setError(null);
     }
+  }, [isAuthenticated, refresh]);
+
+  // Keep the in-app list in sync when a push arrives with the app open.
+  useEffect(() => {
+    if (!isAuthenticated || !pushNativeAvailable()) return;
+    let received: { remove: () => void } | undefined;
+    let response: { remove: () => void } | undefined;
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const Notifications = await import("expo-notifications");
+        Notifications.setNotificationHandler({
+          handleNotification: async () => ({
+            shouldShowAlert: true,
+            shouldPlaySound: true,
+            shouldSetBadge: false,
+            shouldShowBanner: true,
+            shouldShowList: true,
+          }),
+        });
+        if (cancelled) return;
+        received = Notifications.addNotificationReceivedListener(() => {
+          refresh();
+        });
+        response = Notifications.addNotificationResponseReceivedListener(() => {
+          refresh();
+        });
+      } catch {
+        // Native module is absent in Expo Go / web.
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      try {
+        received?.remove();
+        response?.remove();
+      } catch {
+        // Listener teardown must not close the app.
+      }
+    };
   }, [isAuthenticated, refresh]);
 
   // Poll when the app returns to the foreground, plus a slow timer while open.

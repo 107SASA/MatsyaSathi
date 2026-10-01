@@ -226,14 +226,6 @@ function DoctorFormModal({ open, onClose, doctor, categoryOptions, onSaved }) {
           </div>
           {uploadError && <p className="text-label-md text-error">{uploadError}</p>}
         </div>
-        <TextField
-          label="Photo URL"
-          value={values.photoUrl}
-          onChange={set('photoUrl')}
-          error={fieldError('photoUrl')}
-          hint="Set automatically after an upload, or paste a Drive/Dropbox share link."
-          placeholder="https://…"
-        />
         <TextAreaField label="About" value={values.about} onChange={set('about')} error={fieldError('about')} />
         <ChipsInput
           label="Languages"

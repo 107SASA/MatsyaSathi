@@ -75,6 +75,17 @@ export function requireRole(...roles) {
 }
 
 /**
+ * optionalAuth — for public routes whose response depends on who asks. No
+ * Authorization header → anonymous. A header that is present but invalid or
+ * expired still 401s (so clients refresh instead of silently getting the
+ * public view).
+ */
+export function optionalAuth(req, res, next) {
+  if (!req.get('authorization')) return next();
+  return authGuard(req, res, next);
+}
+
+/**
  * requireAdmin — shorthand for `requireRole(...ADMIN_ROLES)`. Must be mounted
  * after `authGuard`.
  */
@@ -100,4 +111,4 @@ export function requirePermission(...moduleKeys) {
   };
 }
 
-export default { authGuard, requireRole, requireAdmin, requirePermission };
+export default { authGuard, optionalAuth, requireRole, requireAdmin, requirePermission };

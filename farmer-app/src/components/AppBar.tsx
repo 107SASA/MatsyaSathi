@@ -4,6 +4,7 @@ import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 import { ocean } from "../theme";
 import { useNotifications } from "../providers/NotificationsProvider";
+import { useT } from "../i18n";
 
 interface AppBarProps {
   title?: string;
@@ -17,6 +18,8 @@ interface AppBarProps {
 export function AppBar({ title = "Matsya Sathi", onBack, onNotifications, rightText }: AppBarProps) {
   const insets = useSafeAreaInsets();
   const { unreadCount } = useNotifications();
+  const t = useT();
+  const showTagline = title.trim().toLowerCase() === "matsya sathi";
 
   return (
     <View
@@ -41,6 +44,11 @@ export function AppBar({ title = "Matsya Sathi", onBack, onNotifications, rightT
         <Text numberOfLines={1} className="font-headline text-xl text-white">
           {title}
         </Text>
+        {showTagline ? (
+          <Text numberOfLines={1} className="font-label text-[11px] tracking-wide text-white/85">
+            {t("tagline")}
+          </Text>
+        ) : null}
       </View>
 
       <View style={{ width: 48, height: 48, alignItems: "flex-end", justifyContent: "center" }}>

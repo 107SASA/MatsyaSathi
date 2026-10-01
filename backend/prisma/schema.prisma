@@ -50,6 +50,34 @@ enum AdminAlertType {
   LEARNING_UPLOADED
   FARMER_ISSUE
   SYSTEM
+  WHATSAPP_HANDOFF
+}
+
+enum ConversationStatus {
+  BOT
+  HANDOFF_REQUESTED
+  HUMAN
+  RESOLVED
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum MessageAuthor {
+  FARMER
+  AI
+  AGENT
+  SYSTEM
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
 }
 
 // ---------------------------------------------------------------------------
@@ -69,6 +97,9 @@ model Farmer {
   stockingDensity Float
   photoUrl        String?
   blocked         Boolean  @default(false)
+  /// Expo push token for this device. Last login wins; unique so one phone
+  /// is not attached to two farmer accounts.
+  pushToken       String?  @unique
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -77,6 +108,7 @@ model Farmer {
   issues            FarmerIssue[]
   tutorialViews     TutorialView[]
   contact           FarmerContact?
+  conversations     Conversation[]
 
   @@index([state, district])
   @@index([blocked])
@@ -105,21 +137,21 @@ model FarmerContact {
 }
 
 model Doctor {
-  id                 String   @id @default(cuid())
+  id                 String             @id @default(cuid())
   name               String
   qualification      String
-  registrationNumber String?  @unique
+  registrationNumber String?            @unique
   experienceYears    Int
   about              String?
   photoUrl           String?
   phone              String?
   email              String?
   languages          String[]
-  isActive           Boolean  @default(true)
+  isActive           Boolean            @default(true)
   verificationStatus VerificationStatus @default(VERIFIED)
-  rating             Float    @default(0)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  rating             Float              @default(0)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
   categories DoctorCategory[]
   enquiries  Enquiry[]
@@ -162,17 +194,25 @@ model Enquiry {
   rating         Int?
   status         EnquiryStatus @default(PENDING)
   resolvedAt     DateTime?
+  /// WhatsApp thread this consultation continued in (linked by the webhook).
+  conversationId String?
+  /// Expert prescription uploaded by an admin (PDF or image in the S3 bucket).
+  prescriptionUrl      String?
+  prescriptionFileName String?
+  prescribedAt         DateTime?
   createdAt      DateTime      @default(now())
 
-  farmer   Farmer    @relation(fields: [farmerId], references: [id], onDelete: Cascade)
-  doctor   Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  category Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  farmer       Farmer        @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  doctor       Doctor        @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  category     Category?     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
 
   @@index([farmerId])
   @@index([doctorId])
   @@index([categoryId])
   @@index([status])
   @@index([createdAt])
+  @@index([conversationId])
 }
 
 model Tutorial {
@@ -260,26 +300,29 @@ model NotificationRead {
 }
 
 model AdminUser {
-  id           String    @id @default(cuid())
-  userId       String    @unique
-  email        String?   @unique
-  passwordHash String
-  role         AdminRole @default(SUPPORT_STAFF)
-  name         String?
-  language     String    @default("en")
-  emailNotifications Boolean @default(true)
-  pushNotifications  Boolean @default(true)
-  smsAlerts          Boolean @default(false)
-  darkMode           Boolean @default(false)
-  autoRefresh        Boolean @default(true)
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  email              String?   @unique
+  passwordHash       String
+  role               AdminRole @default(SUPPORT_STAFF)
+  name               String?
+  language           String    @default("en")
+  emailNotifications Boolean   @default(true)
+  pushNotifications  Boolean   @default(true)
+  smsAlerts          Boolean   @default(false)
+  darkMode           Boolean   @default(false)
+  autoRefresh        Boolean   @default(true)
   // Sidebar module keys this admin may open. Super Admin always has every module.
-  permissions    String[]  @default([])
-  roleProfileId  String?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  permissions        String[]  @default([])
+  roleProfileId      String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  alertReads  AdminAlertRead[]
-  roleProfile AdminRoleProfile? @relation(fields: [roleProfileId], references: [id], onDelete: SetNull)
+  alertReads            AdminAlertRead[]
+  roleProfile           AdminRoleProfile?  @relation(fields: [roleProfileId], references: [id], onDelete: SetNull)
+  assignedConversations Conversation[]
+  authoredMessages      Message[]
+  conversationReads     ConversationRead[]
 
   @@index([roleProfileId])
 }
@@ -377,4 +420,88 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([actorId])
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// WhatsApp Cloud API inbox
+// ---------------------------------------------------------------------------
+
+// One thread per WhatsApp contact. Starts in BOT; an admin takes over (HUMAN)
+// after a handoff request. `lastInboundAt` drives Meta's 24h service window.
+model Conversation {
+  id                 String             @id @default(cuid())
+  /// WhatsApp contact in E.164 (e.g. +919876543210).
+  waContactId        String             @unique
+  farmerId           String?
+  status             ConversationStatus @default(BOT)
+  assignedToId       String?
+  lastInboundAt      DateTime?
+  lastMessageAt      DateTime?
+  /// Set when the bot hands off to a human; drives the handoff SLA alert.
+  handoffRequestedAt DateTime?
+  unreadCount        Int                @default(0)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  farmer     Farmer?            @relation(fields: [farmerId], references: [id], onDelete: SetNull)
+  assignedTo AdminUser?         @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  messages   Message[]
+  reads      ConversationRead[]
+  enquiries  Enquiry[]
+
+  @@index([farmerId])
+  @@index([assignedToId])
+  @@index([status, lastMessageAt])
+}
+
+// Per-admin read receipt for the shared inbox (same pattern as AdminAlertRead).
+// A conversation is unread for an admin when it has an inbound message newer
+// than their `readAt` (or they have no row yet).
+model ConversationRead {
+  conversationId String
+  adminId        String
+  readAt         DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  admin        AdminUser    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, adminId])
+  @@index([adminId])
+}
+
+model Message {
+  id             String           @id @default(cuid())
+  conversationId String
+  direction      MessageDirection
+  author         MessageAuthor
+  body           String
+  mediaUrl       String?
+  /// Meta's wamid; unique so webhook retries are idempotent.
+  waMessageId    String?          @unique
+  status         MessageStatus    @default(QUEUED)
+  authorAdminId  String?
+  createdAt      DateTime         @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  authorAdmin  AdminUser?   @relation(fields: [authorAdminId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@index([authorAdminId])
+}
+
+// Postgres-backed job queue (outbound sends, AI replies). Workers claim rows
+// with FOR UPDATE SKIP LOCKED where nextRunAt <= now() and lockedAt is null/stale.
+model JobQueue {
+  id        String    @id @default(cuid())
+  type      String
+  payload   Json
+  attempts  Int       @default(0)
+  nextRunAt DateTime  @default(now())
+  lockedAt  DateTime?
+  lastError String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([nextRunAt])
+  @@index([type])
 }

@@ -6,6 +6,7 @@ import { ROLES } from '../auth/tokens.js';
 import {
   createFarmerProfileSchema,
   updateFarmerProfileSchema,
+  pushTokenSchema,
   listFarmersQuery,
   listFarmerContactsQuery,
   farmerIdParam,
@@ -32,6 +33,14 @@ router.patch(
   requireRole(ROLES.FARMER),
   validate(updateFarmerProfileSchema),
   controller.updateMe,
+);
+
+router.patch(
+  '/me/push-token',
+  authGuard,
+  requireRole(ROLES.FARMER),
+  validate(pushTokenSchema),
+  controller.setPushToken,
 );
 
 // --- Admin: list / search / inspect / block -------------------------------

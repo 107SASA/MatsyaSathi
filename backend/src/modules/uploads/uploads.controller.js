@@ -12,6 +12,16 @@ export const doctorPhoto = asyncHandler(async (req, res) => {
   res.status(201).json(result);
 });
 
+export const tutorialPdf = asyncHandler(async (req, res) => {
+  if (!req.file) throw badRequest('No file was uploaded.');
+  const result = await uploads.uploadDocument({
+    buffer: req.file.buffer,
+    originalName: req.file.originalname,
+    kind: 'TUTORIAL_PDF',
+  });
+  res.status(201).json(result);
+});
+
 export const farmerPhoto = asyncHandler(async (req, res) => {
   if (!req.file) throw badRequest('No file was uploaded.');
   const result = await uploads.uploadPhoto({

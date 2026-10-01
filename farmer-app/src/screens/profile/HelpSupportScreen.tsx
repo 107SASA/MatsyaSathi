@@ -6,9 +6,10 @@ import { AppBar } from "../../components/AppBar";
 import { GlassCard } from "../../components/Glass";
 import { Button } from "../../components/Button";
 import { openWhatsAppEnquiry } from "../../lib/whatsapp";
+import { SUPPORT_WHATSAPP } from "../../config";
 import { useMutation } from "../../hooks/useMutation";
 import { reportIssue } from "../../api/issues";
-import { useTabBarContentInset } from "../../navigation/AppTabs";
+import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
 import type { ProfileStackParamList } from "../../navigation/types";
 import { ocean } from "../../theme";
 
@@ -88,6 +89,7 @@ export function HelpSupportScreen({ navigation }: Props) {
           onPress={() =>
             void openWhatsAppEnquiry(
               "Hello, I need help with the Matsya Sathi farmer app.",
+              SUPPORT_WHATSAPP,
             )
           }
         />

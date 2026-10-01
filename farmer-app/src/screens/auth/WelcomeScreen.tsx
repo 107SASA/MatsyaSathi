@@ -8,6 +8,7 @@ import { Logo } from "../../components/Logo";
 import { Icon } from "../../components/Icon";
 import { ocean } from "../../theme";
 import type { AuthStackParamList } from "../../navigation/types";
+import { useT } from "../../i18n";
 
 type Props = NativeStackScreenProps<AuthStackParamList, "Welcome">;
 
@@ -15,6 +16,7 @@ const CARD_OVERLAP = 64;
 
 export function WelcomeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const t = useT();
 
   return (
     <Screen>
@@ -86,11 +88,10 @@ export function WelcomeScreen({ navigation }: Props) {
       >
         <View className="gap-sm">
           <Text className="font-headline text-3xl leading-tight text-white">
-            Smart Aquaculture{"\n"}Starts Here
+            {t("welcomeHeadline")}
           </Text>
           <Text className="font-body text-base text-white/80">
-            Learn from experts and connect with verified Aqua Doctors for
-            healthier, more productive farms.
+            {t("welcomeBody")}
           </Text>
         </View>
 
@@ -125,7 +126,7 @@ export function WelcomeScreen({ navigation }: Props) {
             }}
           >
             <Text className="font-label text-[14px] leading-5 text-white">
-              Get Started
+              {t("getStarted")}
             </Text>
             <Icon
               name="arrow-forward"
@@ -137,7 +138,7 @@ export function WelcomeScreen({ navigation }: Props) {
         </Pressable>
 
         <Text className="mt-6 text-center font-label text-xs text-white/40">
-          Powered by Aqua Doctor Solutions
+          {t("poweredBy")}
         </Text>
       </Animated.View>
     </Screen>

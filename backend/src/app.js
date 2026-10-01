@@ -25,6 +25,8 @@ import farmerIssuesRouter from './modules/farmer-issues/farmer-issues.routes.js'
 import reportsRouter from './modules/reports/reports.routes.js';
 import geoRouter from './modules/geo/geo.routes.js';
 import uploadsRouter from './modules/uploads/uploads.routes.js';
+import webhooksRouter from './modules/webhooks/webhooks.routes.js';
+import inboxRouter from './modules/inbox/inbox.routes.js';
 
 export function createApp() {
   const app = express();
@@ -78,7 +80,15 @@ export function createApp() {
   );
 
   app.use(compression());
-  app.use(express.json({ limit: '1mb' }));
+  app.use(
+    express.json({
+      limit: '1mb',
+      // Keep the exact bytes for webhook HMAC verification (X-Hub-Signature-256).
+      verify: (req, _res, buf) => {
+        req.rawBody = buf;
+      },
+    }),
+  );
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
   // RLS session claims (JWT / auth body) — after JSON so login/OTP bodies exist.
@@ -121,6 +131,8 @@ export function createApp() {
   app.use('/reports', reportsRouter);
   app.use('/geo', geoRouter);
   app.use('/uploads', uploadsRouter);
+  app.use('/webhooks', webhooksRouter);
+  app.use('/inbox', inboxRouter);
 
   app.use(notFound);
   app.use(errorHandler);

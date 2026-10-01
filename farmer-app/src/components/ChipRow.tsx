@@ -35,13 +35,14 @@ export function ChipRow({ chips, selected, onSelect }: ChipRowProps) {
               borderRadius: 999,
               paddingHorizontal: 12,
               paddingVertical: 6,
-              borderWidth: 1,
-              borderColor: active ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.12)",
-              backgroundColor: active ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.06)",
+              borderWidth: active ? 2 : 1,
+              borderColor: active ? "#006971" : "#FFFFFF",
+              backgroundColor: "#FFFFFF",
             }}
           >
             <Text
-              className={`font-label text-xs ${active ? "text-white" : "text-white/75"}`}
+              className="font-label text-xs"
+              style={{ color: active ? "#006971" : "#063544" }}
             >
               {chip.label}
             </Text>

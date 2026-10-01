@@ -4,8 +4,10 @@ import { Linking } from "react-native";
  * Stage 11 — free WhatsApp enquiry hand-off.
  *
  * We log the enquiry to `POST /enquiries` first (done by the caller), then open a
- * `whatsapp://` / `wa.me` deep link to the doctor's own number with a pre-filled,
- * URL-encoded message. No paid WhatsApp Business API is involved.
+ * `whatsapp://` / `wa.me` deep link to the Matsya Sathi support number
+ * (`SUPPORT_WHATSAPP`) with a pre-filled, URL-encoded message. The backend's
+ * WhatsApp inbox (AI assistant + team) picks it up and links it to the
+ * enquiry. Doctors' own numbers are never exposed to the app.
  */
 
 export interface EnquiryContext {
@@ -18,7 +20,11 @@ export interface EnquiryContext {
   species: string;
 }
 
-/** The pre-filled WhatsApp message (also shown in the preview card). */
+/**
+ * The pre-filled WhatsApp message (also shown in the preview card). It goes to
+ * the Matsya Sathi number, so it names the expert and topic up front — that is
+ * the context the assistant and the team work from.
+ */
 export function composeEnquiryMessage(c: EnquiryContext): string {
   const doctor = /^dr\.?\s/i.test(c.doctorName)
     ? c.doctorName
@@ -26,14 +32,15 @@ export function composeEnquiryMessage(c: EnquiryContext): string {
   const place = [c.village, c.district, c.state].filter(Boolean).join(", ");
 
   return [
-    `Hello, I'd like to consult ${doctor} through Matsya Sathi.`,
+    `Hello Matsya Sathi, I'd like advice from ${doctor} about ${c.categoryName}.`,
     ``,
+    `• Expert: ${doctor}`,
+    `• Topic: ${c.categoryName}`,
     `• Farmer: ${c.farmerName}`,
     `• Location: ${place}`,
     `• Species: ${c.species}`,
-    `• Concern area: ${c.categoryName}`,
     ``,
-    `Please connect me with ${doctor} for advice. Thank you. 🙏`,
+    `My problem: `,
   ].join("\n");
 }
 

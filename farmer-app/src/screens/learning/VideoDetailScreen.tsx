@@ -20,7 +20,7 @@ import {
   rememberLesson,
   toggleSavedLesson,
 } from "../../lib/learningProgress";
-import { useTabBarContentInset } from "../../navigation/AppTabs";
+import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
 import type {
   AppTabParamList,
   LearningStackParamList,

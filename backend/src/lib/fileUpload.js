@@ -53,6 +53,10 @@ export const UPLOAD_KINDS = Object.freeze({
   DOCTOR_PHOTO: { allow: ['image/jpeg', 'image/png', 'image/webp'] },
   // Farmer profile photo, uploaded by the farmer themself.
   FARMER_PHOTO: { allow: ['image/jpeg', 'image/png', 'image/webp'] },
+  // Consultation prescription uploaded by an admin (image or PDF).
+  PRESCRIPTION: { allow: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] },
+  // Learning-module PDF uploaded by an admin.
+  TUTORIAL_PDF: { allow: ['application/pdf'] },
 });
 
 /**
