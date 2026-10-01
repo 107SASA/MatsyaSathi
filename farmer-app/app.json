@@ -33,7 +33,8 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.INTERNET",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.POST_NOTIFICATIONS"
       ]
     },
     "web": {
@@ -61,7 +62,8 @@
       [
         "expo-notifications",
         {
-          "color": "#006971"
+          "color": "#006971",
+          "defaultChannel": "default"
         }
       ],
       "expo-web-browser",
@@ -72,8 +74,7 @@
           "photosPermission": "Matsya Sathi needs access to your photos so you can set a profile picture.",
           "cameraPermission": "Matsya Sathi needs access to your camera so you can take a profile picture."
         }
-      ],
-      "expo-build-properties"
+      ]
     ],
     "extra": {
       "//": "Official Matsya Sathi WhatsApp number, E.164 digits only (country code + number, no +). Placeholder until the real business line is provisioned; override per-build with EXPO_PUBLIC_SUPPORT_WHATSAPP.",
