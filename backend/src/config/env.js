@@ -1,7 +1,13 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
-dotenv.config();
+// Always backend/.env, whatever directory the process was started from
+// (PM2 / systemd may start it elsewhere). Variables already set in the real
+// environment still win over the file.
+dotenv.config({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.env') });
 
 // Used when WHATSAPP_AI_MODEL / WHATSAPP_AI_BASE_URL are blank. Empty = must be set.
 export const AI_PROVIDER_DEFAULTS = Object.freeze({
