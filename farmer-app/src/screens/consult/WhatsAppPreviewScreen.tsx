@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
-import * as Clipboard from "expo-clipboard";
+import { ScrollView, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Screen } from "../../components/Screen";
 import { AppBar } from "../../components/AppBar";
@@ -8,17 +7,16 @@ import { GlassCard } from "../../components/Glass";
 import { Icon } from "../../components/Icon";
 import { Avatar } from "../../components/Avatar";
 import { Button } from "../../components/Button";
+import {
+  WhatsAppFallbackCard,
+  type WhatsAppFallback,
+} from "../../components/WhatsAppFallbackCard";
 import { LoadingState, ErrorState } from "../../components/states";
 import { useAsyncData } from "../../hooks/useAsyncData";
 import { useMutation } from "../../hooks/useMutation";
 import { getDoctor, createEnquiry } from "../../api/catalog";
 import { SUPPORT_WHATSAPP } from "../../config";
-import {
-  composeEnquiryMessage,
-  openWhatsAppEnquiry,
-  waMeLink,
-  type WhatsAppOutcome,
-} from "../../lib/whatsapp";
+import { composeEnquiryMessage, openWhatsAppEnquiry } from "../../lib/whatsapp";
 import { useAuthStore } from "../../store/auth";
 import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
 import type { ConsultStackParamList } from "../../navigation/types";
@@ -36,10 +34,7 @@ export function WhatsAppPreviewScreen({ navigation, route }: Props) {
     refetch,
   } = useAsyncData(() => getDoctor(doctorId), [doctorId]);
 
-  const [fallback, setFallback] = useState<
-    Extract<WhatsAppOutcome, { status: "not-installed" | "no-number" }> | null
-  >(null);
-  const [copied, setCopied] = useState<"number" | "message" | null>(null);
+  const [fallback, setFallback] = useState<WhatsAppFallback | null>(null);
 
   const category = useMemo(
     () =>
@@ -71,8 +66,9 @@ export function WhatsAppPreviewScreen({ navigation, route }: Props) {
       ...(resolvedCategoryId ? { categoryId: resolvedCategoryId } : {}),
       messagePreview: message.slice(0, 1000),
     });
-    // 2. Open a chat with the Matsya Sathi number; the inbox links it back to
-    //    this enquiry and routes it to the expert.
+    // 2. Open a chat with the Matsya Sathi WhatsApp number. The AI assistant
+    //    answers there; the admin inbox links the chat back to this enquiry and
+    //    hands off to the team / expert when needed.
     const outcome = await openWhatsAppEnquiry(message, SUPPORT_WHATSAPP);
     if (outcome.status === "opened") {
       navigation.popToTop();
@@ -80,12 +76,6 @@ export function WhatsAppPreviewScreen({ navigation, route }: Props) {
       setFallback(outcome);
     }
   });
-
-  const copy = async (what: "number" | "message", value: string) => {
-    await Clipboard.setStringAsync(value);
-    setCopied(what);
-    setTimeout(() => setCopied(null), 1800);
-  };
 
   return (
     <Screen>
@@ -108,7 +98,7 @@ export function WhatsAppPreviewScreen({ navigation, route }: Props) {
               <Text className="font-headline text-2xl text-white">Almost there!</Text>
               <Text className="text-center font-body text-sm text-white/80">
                 Review your details, then message Matsya Sathi on WhatsApp — our
-                team will connect you with the expert.
+                assistant replies right away and brings in the expert when needed.
               </Text>
             </View>
 
@@ -157,23 +147,12 @@ export function WhatsAppPreviewScreen({ navigation, route }: Props) {
               <Text className="flex-1 font-body text-xs text-white/80">
                 Your enquiry is logged with Matsya Sathi, then WhatsApp opens a chat
                 with Matsya Sathi with the message above ready to send. Add your
-                problem at the end. We only share these details.
+                problem at the end. Experts' personal numbers are never shared.
               </Text>
             </View>
 
             {fallback ? (
-              <FallbackCard
-                fallback={fallback}
-                copied={copied}
-                onCopyNumber={() =>
-                  fallback.status === "not-installed" &&
-                  copy("number", fallback.displayNumber.replace(/\s/g, ""))
-                }
-                onCopyMessage={() => copy("message", message)}
-                onOpenBrowser={() =>
-                  Linking.openURL(waMeLink(message, SUPPORT_WHATSAPP))
-                }
-              />
+              <WhatsAppFallbackCard fallback={fallback} message={message} />
             ) : null}
 
             {send.error ? (
@@ -196,74 +175,6 @@ export function WhatsAppPreviewScreen({ navigation, route }: Props) {
         </View>
       )}
     </Screen>
-  );
-}
-
-function FallbackCard({
-  fallback,
-  copied,
-  onCopyNumber,
-  onCopyMessage,
-  onOpenBrowser,
-}: {
-  fallback: Extract<WhatsAppOutcome, { status: "not-installed" | "no-number" }>;
-  copied: "number" | "message" | null;
-  onCopyNumber: () => void;
-  onCopyMessage: () => void;
-  onOpenBrowser: () => void;
-}) {
-  const configured = fallback.status === "not-installed";
-  return (
-    <GlassCard strong className="gap-md p-lg" style={{ borderColor: "#ffb4ab" }}>
-      <View className="flex-row items-center gap-sm">
-        <Icon name="info-outline" size={20} color="#ffb4ab" />
-        <Text className="font-title text-base text-white">
-          {configured
-            ? "WhatsApp isn't installed"
-            : "WhatsApp number not configured"}
-        </Text>
-      </View>
-
-      {configured ? (
-        <>
-          <Text className="font-body text-sm text-white/85">
-            No problem — your enquiry is already logged. Save the Matsya Sathi
-            WhatsApp number and message us when you can:
-          </Text>
-          <View className="items-center rounded-xl border border-white/15 bg-white/10 py-md">
-            <Text className="font-headline text-xl text-white">
-              {fallback.displayNumber}
-            </Text>
-          </View>
-          <View className="flex-row gap-md">
-            <Button
-              label={copied === "number" ? "Copied!" : "Copy number"}
-              icon={copied === "number" ? "check" : "content-copy"}
-              variant="glass"
-              onPress={onCopyNumber}
-            />
-            <Button
-              label={copied === "message" ? "Copied!" : "Copy message"}
-              icon={copied === "message" ? "check" : "content-copy"}
-              variant="glass"
-              onPress={onCopyMessage}
-            />
-          </View>
-          <Button
-            label="Open wa.me in browser"
-            icon="open-in-new"
-            iconTrailing
-            variant="outline"
-            onPress={onOpenBrowser}
-          />
-        </>
-      ) : (
-        <Text className="font-body text-sm text-white/85">
-          This app build has no Matsya Sathi WhatsApp number configured. Your
-          enquiry is logged; our team will follow up with you.
-        </Text>
-      )}
-    </GlassCard>
   );
 }
 

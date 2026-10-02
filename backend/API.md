@@ -97,3 +97,23 @@ All routes `requireAdmin`.
 | GET | `/reports/enquiries-trend` | `days? (default 30)` → `[{ date:'YYYY-MM-DD', count }]` |
 | GET | `/reports/farmers-trend` | `months? (default 6)` → `[{ month:'YYYY-MM', count }]` |
 | GET | `/reports/top-doctors` | `limit? (default 10)` → `[{ id, name, qualification, rating, isActive, enquiryCount, categories:[name] }]` |
+
+## WhatsApp inbox — `/inbox`
+All routes need an admin with the `inbox` module. Farmers write to the Matsya Sathi WhatsApp Cloud API number; Meta posts to `POST /webhooks/whatsapp` (signature-checked). Conversation `status`: `BOT` (AI replies) → `HANDOFF_REQUESTED` / `HUMAN` (AI off) → `RESOLVED`. The dashboard shows only Unresolved / Resolved.
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/inbox/conversations` | `status? (UNRESOLVED\|RESOLVED\|BOT\|HANDOFF_REQUESTED\|HUMAN), assignee? (me\|unassigned\|<adminId>), q?, page, pageSize` |
+| GET | `/inbox/conversations/:id` | conversation + `enquiries` (linked app enquiries, latest 5) |
+| GET | `/inbox/conversations/:id/messages` | `before?, limit?` cursor page, oldest first. Each message has `media: { type: IMAGE\|VIDEO\|AUDIO\|DOCUMENT\|STICKER, mime, fileName, size, state: pending\|ready\|failed } \| null` |
+| POST | `/inbox/conversations/:id/messages` | `{ body }` text reply (template outside the 24h window). Sets status `HUMAN` |
+| POST | `/inbox/conversations/:id/attachments` | multipart `file` + optional `caption` (≤1024). Photo JPG/PNG ≤5 MB, video MP4 ≤16 MB, audio ≤16 MB, documents (PDF/Office/TXT) ≤25 MB, type checked from bytes. 400 outside the 24h window |
+| GET | `/inbox/messages/:messageId/media` | streams the stored file (private bucket). Non-media types are forced to download |
+| POST | `/inbox/conversations/:id/take-over` | AI stops; claims the thread if unassigned |
+| POST | `/inbox/conversations/:id/assign` | `{ adminId \| null }`; assigning sets `HUMAN` (AI stops) |
+| POST | `/inbox/conversations/:id/resolve` | status `RESOLVED`; a new farmer message reopens it (to `HUMAN` if assigned, else `BOT`) |
+| POST | `/inbox/conversations/:id/read` | read receipt for the calling admin |
+| GET | `/inbox/agents` | admins who can be assigned |
+
+**AI agent** (`WHATSAPP_AI_MODE=live`): provider via `WHATSAPP_AI_PROVIDER` (`groq` \| `anthropic` \| `openai_compatible`) + `WHATSAPP_AI_API_KEY` (+ optional `WHATSAPP_AI_MODEL`, `WHATSAPP_AI_BASE_URL`). Farmer attachments always hand off to a human; if the model fails for good (bad key, no credits) the farmer gets a fallback "we received your message" reply and admins are alerted.
+
+**Local testing**: `npm run wa:webhook -- tunnel` points Meta's webhook for our number at a running cloudflared quick tunnel; `npm run wa:webhook -- reset` sends it back to the production URL.

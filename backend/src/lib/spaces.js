@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 import { config } from '../config/env.js';
 
@@ -44,4 +44,32 @@ export async function uploadObject({ buffer, objectKey, mime }) {
   return publicUrlFor(objectKey);
 }
 
-export default { uploadObject };
+/**
+ * Upload a file that must NOT be publicly readable (WhatsApp attachments -
+ * farm photos, prescriptions). Served only through authenticated API routes.
+ */
+export async function uploadPrivateObject({ buffer, objectKey, mime }) {
+  await client.send(
+    new PutObjectCommand({
+      Bucket: config.s3.bucket,
+      Key: objectKey,
+      Body: buffer,
+      ContentType: mime,
+      ACL: 'private',
+    }),
+  );
+}
+
+/** Stream an object back: `{ body (Readable), contentType, contentLength }`. */
+export async function getObjectStream(objectKey) {
+  const out = await client.send(new GetObjectCommand({ Bucket: config.s3.bucket, Key: objectKey }));
+  return { body: out.Body, contentType: out.ContentType, contentLength: out.ContentLength };
+}
+
+/** Whole object in memory - only for files already size-capped on upload. */
+export async function getObjectBuffer(objectKey) {
+  const { body } = await getObjectStream(objectKey);
+  return Buffer.from(await body.transformToByteArray());
+}
+
+export default { uploadObject, uploadPrivateObject, getObjectStream, getObjectBuffer };

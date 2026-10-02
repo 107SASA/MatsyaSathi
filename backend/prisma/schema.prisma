@@ -72,6 +72,14 @@ enum MessageAuthor {
   SYSTEM
 }
 
+enum MessageMediaType {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+  STICKER
+}
+
 enum MessageStatus {
   QUEUED
   SENT
@@ -474,8 +482,20 @@ model Message {
   conversationId String
   direction      MessageDirection
   author         MessageAuthor
+  /// Text, or the caption of an attachment ("" when it has none).
   body           String
   mediaUrl       String?
+  /// Attachment (photo, video, voice note, document) - null for plain text.
+  mediaType      MessageMediaType?
+  mediaMime      String?
+  mediaFileName  String?
+  mediaSize      Int?
+  /// Private object key in the S3 bucket; null until an inbound file is fetched.
+  mediaKey       String?
+  /// Meta's media id for inbound files (downloaded by the media_fetch job).
+  waMediaId      String?
+  /// Inbound file could not be downloaded from WhatsApp.
+  mediaFailed    Boolean          @default(false)
   /// Meta's wamid; unique so webhook retries are idempotent.
   waMessageId    String?          @unique
   status         MessageStatus    @default(QUEUED)

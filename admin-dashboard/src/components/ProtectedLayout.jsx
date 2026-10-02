@@ -33,8 +33,10 @@ export default function ProtectedLayout() {
       <Sidebar />
       <TopBar />
       {fullBleed ? (
-        // Split-pane pages own their scrolling: exactly the viewport under the TopBar.
-        <main className="ml-sidebar-width mt-16 h-[calc(100vh-4rem)] overflow-hidden">
+        // Split-pane pages own their scrolling: exactly the viewport under the
+        // TopBar. Padding, not margin: a top margin here collapses through the
+        // min-h-screen wrapper and makes the whole window scroll by 4rem.
+        <main className="ml-sidebar-width box-border h-screen overflow-hidden pt-16">
           <Outlet />
         </main>
       ) : (

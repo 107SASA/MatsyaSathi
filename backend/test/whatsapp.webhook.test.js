@@ -13,7 +13,8 @@ process.env.WHATSAPP_VERIFY_TOKEN = VERIFY_TOKEN;
 process.env.WHATSAPP_PHONE_NUMBER_ID = '';
 // Jobs are only enqueued here, never run, so the key is never used.
 process.env.WHATSAPP_AI_MODE = 'live';
-process.env.ANTHROPIC_API_KEY = 'test-key-not-used';
+process.env.WHATSAPP_AI_PROVIDER = 'groq';
+process.env.WHATSAPP_AI_API_KEY = 'test-key-not-used';
 
 const { createApp } = await import('../src/app.js');
 const { prisma } = await import('../src/db/prisma.js');
@@ -49,6 +50,14 @@ after(async () => {
         await prisma.jobQueue.deleteMany({
           where: { payload: { path: ['conversationId'], equals: convo.id } },
         });
+        const messageIds = (
+          await prisma.message.findMany({ where: { conversationId: convo.id }, select: { id: true } })
+        ).map((m) => m.id);
+        if (messageIds.length) {
+          await prisma.jobQueue.deleteMany({
+            where: { OR: messageIds.map((id) => ({ payload: { path: ['messageId'], equals: id } })) },
+          });
+        }
         await prisma.conversation.delete({ where: { id: convo.id } });
       }
     });
@@ -206,4 +215,34 @@ test('status callbacks advance Message.status and never regress it', async (t) =
 
   const message = await asService(() => prisma.message.findUnique({ where: { waMessageId } }));
   assert.equal(message.status, 'READ');
+});
+
+test('inbound photo -> media columns stored, caption as body, media_fetch queued', async (t) => {
+  if (dbReason) return t.skip(dbReason);
+
+  const waMessageId = `wamid.img.${crypto.randomUUID()}`;
+  const payload = inboundPayload(waMessageId);
+  payload.entry[0].changes[0].value.messages[0] = {
+    from: contactDigits,
+    id: waMessageId,
+    timestamp: String(Math.floor(Date.now() / 1000)),
+    type: 'image',
+    image: { id: 'MEDIA_123', mime_type: 'image/jpeg', sha256: 'x', caption: 'White spots on gills' },
+  };
+  const raw = JSON.stringify(payload);
+  assert.equal((await post(raw, sign(raw))).status, 200);
+
+  const message = await asService(() => prisma.message.findUnique({ where: { waMessageId } }));
+  assert.equal(message.body, 'White spots on gills');
+  assert.equal(message.mediaType, 'IMAGE');
+  assert.equal(message.waMediaId, 'MEDIA_123');
+  assert.equal(message.mediaMime, 'image/jpeg');
+  assert.equal(message.mediaKey, null);
+
+  const fetchJobs = await asService(() =>
+    prisma.jobQueue.count({
+      where: { type: 'whatsapp.media_fetch', payload: { path: ['messageId'], equals: message.id } },
+    }),
+  );
+  assert.equal(fetchJobs, 1);
 });

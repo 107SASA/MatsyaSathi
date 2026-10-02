@@ -27,9 +27,10 @@ console in mock mode).
 
 **WhatsApp enquiry number** — set `expo.extra.supportWhatsApp` in `app.json`
 (E.164 digits, no `+`, e.g. `919812345678`) to the official Matsya Sathi line, or
-override per build with `EXPO_PUBLIC_SUPPORT_WHATSAPP`. It ships as a `9100…`
-placeholder. The flow is entirely free — a `whatsapp://` / `wa.me` deep link, no
-WhatsApp Business API.
+override per build with `EXPO_PUBLIC_SUPPORT_WHATSAPP`. It ships as
+`918334932233` — the WhatsApp Cloud API line the backend's AI agent answers (and
+admins see in the dashboard WhatsApp inbox). The app side is just a
+`whatsapp://` / `wa.me` deep link.
 
 ## Screen flow
 

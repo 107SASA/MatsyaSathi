@@ -14,7 +14,8 @@ const WA_TEXT_MAX = 4096;
 
 export const listConversationsQuery = z
   .object({
-    status: z.enum(CONVERSATION_STATUSES).optional(),
+    // UNRESOLVED = every status except RESOLVED (what the inbox filter shows).
+    status: z.enum([...CONVERSATION_STATUSES, 'UNRESOLVED']).optional(),
     // "me", "unassigned", or an AdminUser id.
     assignee: z.string().trim().min(1).max(64).optional(),
     q: z.string().trim().max(100).optional(),
@@ -37,6 +38,15 @@ export const replySchema = z
     body: z.string().trim().min(1, 'Message cannot be empty').max(WA_TEXT_MAX),
   })
   .strict();
+
+// WhatsApp caps a media caption at 1024 characters.
+export const attachmentSchema = z
+  .object({
+    caption: z.string().trim().max(1024).optional(),
+  })
+  .strict();
+
+export const messageIdParam = z.object({ messageId: z.string().min(1).max(64) }).strict();
 
 export const assignSchema = z
   .object({

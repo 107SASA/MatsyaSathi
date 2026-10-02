@@ -33,8 +33,8 @@ export const API_BASE_URL = resolveApiBaseUrl();
  * Official Matsya Sathi WhatsApp number for consultation enquiries — E.164 digits
  * only, no "+" (e.g. "919812345678"). Never hard-code it in a screen: it comes
  * from `expo.extra.supportWhatsApp` in app.json, overridable per build with the
- * EXPO_PUBLIC_SUPPORT_WHATSAPP env var. The Stage 11 flow is entirely free
- * (wa.me / whatsapp:// deep link) — no WhatsApp Business API.
+ * EXPO_PUBLIC_SUPPORT_WHATSAPP env var. It is the WhatsApp Cloud API line the
+ * backend AI agent answers; the app only opens a wa.me / whatsapp:// deep link.
  */
 function resolveSupportWhatsApp(): string {
   const raw =

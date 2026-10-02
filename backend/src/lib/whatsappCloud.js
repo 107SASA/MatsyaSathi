@@ -15,6 +15,18 @@ export const SERVICE_WINDOW_MS = 24 * 60 * 60 * 1000;
 // Graph error codes (error.code) that mean "slow down" rather than "broken".
 // https://developers.facebook.com/docs/whatsapp/cloud-api/support/error-codes
 const RATE_LIMIT_CODES = new Set([4, 80007, 130429, 131048, 131056]);
+// Token/app problems: 190 invalid or expired token, 200 "API access blocked"
+// (Meta restricted the app), 10 permission denied.
+const AUTH_CODES = new Set([10, 190, 200]);
+
+function authMessage(code) {
+  if (code === 200) {
+    return 'Meta has blocked WhatsApp API access for this app. Check the Meta app / Business Manager for restrictions.';
+  }
+  if (code === 190) return 'The WhatsApp access token is invalid or expired.';
+  return 'WhatsApp is not configured on this server';
+}
+
 // Re-engagement message: sent free-form outside the 24h window.
 const OUTSIDE_WINDOW_CODE = 131047;
 
@@ -79,6 +91,123 @@ export function sendTemplate(waContactId, { name, language, components = [] }) {
   });
 }
 
+const MEDIA_FIELD = Object.freeze({
+  IMAGE: 'image',
+  VIDEO: 'video',
+  AUDIO: 'audio',
+  DOCUMENT: 'document',
+  STICKER: 'sticker',
+});
+
+/**
+ * Send an attachment previously uploaded with `uploadMedia`. Captions are
+ * supported on images, videos and documents; documents also carry a filename.
+ * @param {{ type: keyof typeof MEDIA_FIELD, mediaId: string, caption?: string, fileName?: string }} media
+ * @returns {Promise<{ waMessageId: string }>}
+ */
+export function sendMedia(waContactId, { type, mediaId, caption, fileName }) {
+  const field = MEDIA_FIELD[type];
+  const object = { id: mediaId };
+  if (caption && type !== 'AUDIO' && type !== 'STICKER') object.caption = caption;
+  if (type === 'DOCUMENT' && fileName) object.filename = fileName;
+  return send(field, {
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    to: toRecipient(waContactId),
+    type: field,
+    [field]: object,
+  });
+}
+
+/**
+ * Upload a file to Meta so it can be sent by id (media ids stay valid ~30 days).
+ * @returns {Promise<string>} media id
+ */
+export async function uploadMedia({ buffer, mime, fileName }) {
+  if (config.whatsapp.mode === 'mock') return `mock-media-${crypto.randomUUID()}`;
+  const wa = requireWhatsAppConfig();
+  const form = new FormData();
+  form.append('messaging_product', 'whatsapp');
+  form.append('type', mime);
+  form.append('file', new Blob([buffer], { type: mime }), fileName || 'file');
+
+  const res = await graphFetch(`${GRAPH_BASE_URL}/${wa.graphVersion}/${wa.phoneNumberId}/media`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${wa.accessToken}` },
+    body: form,
+    timeoutMs: 60_000,
+    kind: 'media_upload',
+  });
+  const body = await res.json().catch(() => null);
+  if (res.ok && body?.id) return String(body.id);
+  throw graphFailure('media_upload', res.status, body);
+}
+
+/**
+ * Download an inbound attachment: Graph returns a short-lived URL (~5 min)
+ * that must be fetched with the same bearer token.
+ * @returns {Promise<{ buffer: Buffer, mime: string, size: number }>}
+ */
+export async function downloadMedia(mediaId, { maxBytes }) {
+  const wa = requireWhatsAppConfig();
+  const metaRes = await graphFetch(`${GRAPH_BASE_URL}/${wa.graphVersion}/${encodeURIComponent(mediaId)}`, {
+    headers: { authorization: `Bearer ${wa.accessToken}` },
+    kind: 'media_info',
+  });
+  const info = await metaRes.json().catch(() => null);
+  if (!metaRes.ok || !info?.url) throw graphFailure('media_info', metaRes.status, info);
+
+  const size = Number(info.file_size) || 0;
+  if (size > maxBytes) {
+    throw providerError(new HttpError(413, 'Attachment is too large to store.'), { retryable: false });
+  }
+
+  const fileRes = await graphFetch(info.url, {
+    headers: { authorization: `Bearer ${wa.accessToken}` },
+    timeoutMs: 60_000,
+    kind: 'media_download',
+  });
+  if (!fileRes.ok) throw graphFailure('media_download', fileRes.status, null);
+  const buffer = Buffer.from(await fileRes.arrayBuffer());
+  if (buffer.length > maxBytes) {
+    throw providerError(new HttpError(413, 'Attachment is too large to store.'), { retryable: false });
+  }
+  return { buffer, mime: info.mime_type || 'application/octet-stream', size: buffer.length };
+}
+
+async function graphFetch(url, { timeoutMs = WA_TIMEOUT_MS, kind, ...init }) {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  } catch (err) {
+    logger.error('whatsapp.network', { kind, message: err.message });
+    throw providerError(serviceUnavailable('Unable to reach WhatsApp. Please try again.'), {
+      retryable: true,
+    });
+  }
+}
+
+/** Map a failed Graph media call to a tagged error (codes only in logs). */
+function graphFailure(kind, httpStatus, body) {
+  const code = Number(body?.error?.code) || null;
+  // Media calls carry no recipient, so Meta's error text is safe to log here.
+  logger.error(`whatsapp.${kind}.failed`, {
+    httpStatus,
+    code,
+    subcode: Number(body?.error?.error_subcode) || null,
+    error: String(body?.error?.message ?? '').slice(0, 200) || null,
+  });
+  if (httpStatus === 401 || AUTH_CODES.has(code)) {
+    return providerError(serviceUnavailable(authMessage(code)), { retryable: true, code });
+  }
+  const retryable = httpStatus === 429 || httpStatus >= 500 || !httpStatus || RATE_LIMIT_CODES.has(code);
+  return providerError(
+    retryable
+      ? serviceUnavailable('WhatsApp is temporarily unavailable. Please try again.')
+      : new HttpError(422, 'WhatsApp rejected the attachment.'),
+    { retryable, code },
+  );
+}
+
 async function send(kind, payload) {
   if (config.whatsapp.mode === 'mock') {
     // Mock is allowed until Meta credentials are available. Messages are logged
@@ -88,6 +217,7 @@ async function send(kind, payload) {
       waMessageId,
       text: payload.text?.body,
       template: payload.template?.name,
+      media: payload[kind]?.id,
     });
     return { waMessageId };
   }
@@ -141,12 +271,9 @@ async function send(kind, payload) {
     );
   }
 
-  if (httpStatus === 401 || code === 190) {
+  if (httpStatus === 401 || AUTH_CODES.has(code)) {
     logger.error('whatsapp.send.auth', { kind, httpStatus, code, subcode });
-    throw providerError(
-      serviceUnavailable('WhatsApp is not configured on this server'),
-      { retryable: true, code },
-    );
+    throw providerError(serviceUnavailable(authMessage(code)), { retryable: true, code });
   }
 
   if (code === OUTSIDE_WINDOW_CODE) {
@@ -191,6 +318,9 @@ function providerError(err, { retryable, code = null }) {
 export default {
   sendText,
   sendTemplate,
+  sendMedia,
+  uploadMedia,
+  downloadMedia,
   verifyWebhookSignature,
   verifyToken,
   isWithinServiceWindow,

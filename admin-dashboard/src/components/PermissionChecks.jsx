@@ -1,4 +1,4 @@
-import { ADMIN_MODULES } from '../auth/permissions.js';
+import { ADMIN_MODULES, HIDDEN_MODULES } from '../auth/permissions.js';
 
 export default function PermissionChecks({ locked, selected, onToggle }) {
   return (
@@ -10,7 +10,7 @@ export default function PermissionChecks({ locked, selected, onToggle }) {
         Users with this role only see the ticked sections in the sidebar.
       </p>
       <div className="space-y-3">
-        {ADMIN_MODULES.map((mod) => {
+        {ADMIN_MODULES.filter((mod) => !HIDDEN_MODULES.has(mod.key)).map((mod) => {
           const checked = locked || selected.includes(mod.key);
           return (
             <label key={mod.key} className="group flex cursor-pointer items-start gap-3">

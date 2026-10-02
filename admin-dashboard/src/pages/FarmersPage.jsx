@@ -44,13 +44,14 @@ function ActivityList({ empty, children }) {
 
 const TABS = [
   { key: 'registered', label: 'Registered' },
-  { key: 'imported', label: 'Imported' },
+  { key: 'pre-registered', label: 'Pre-registered' },
 ];
 
 export default function FarmersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState(
-    searchParams.get('tab') === 'imported' ? 'imported' : 'registered',
+    // 'imported' is the tab's old URL name - keep old links working.
+    ['pre-registered', 'imported'].includes(searchParams.get('tab')) ? 'pre-registered' : 'registered',
   );
   const [q, setQ] = useState(searchParams.get('q') ?? '');
 
@@ -91,13 +92,13 @@ export default function FarmersPage() {
   }, [cq, cConverted, cPage]);
 
   const contacts = useList('/farmers/contacts', contactParams, {
-    enabled: tab === 'imported',
+    enabled: tab === 'pre-registered',
   });
 
   const switchTab = (next) => {
     setTab(next);
     const sp = new URLSearchParams(searchParams);
-    if (next === 'imported') sp.set('tab', 'imported');
+    if (next === 'pre-registered') sp.set('tab', 'pre-registered');
     else sp.delete('tab');
     setSearchParams(sp, { replace: true });
   };
@@ -189,7 +190,7 @@ export default function FarmersPage() {
     },
     {
       key: 'imported',
-      header: 'Imported',
+      header: 'Added on',
       render: (c) => (
         <div>
           <p className="text-on-surface">{formatDate(c.createdAt)}</p>
@@ -209,8 +210,8 @@ export default function FarmersPage() {
       <PageHeader
         title="Farmers"
         description={
-          tab === 'imported'
-            ? 'Contacts imported from a roster. They still register themselves in the app — their name is pre-filled, and they move to Registered once onboarding is complete.'
+          tab === 'pre-registered'
+            ? 'Pre-registered farmers added from a roster. They still register themselves in the app — their name is pre-filled, and they move to Registered once onboarding is complete.'
             : 'Registered aquaculture farmers. Profiles are self-service; admins can review and block accounts.'
         }
       />
@@ -233,10 +234,10 @@ export default function FarmersPage() {
         ))}
       </div>
 
-      {tab === 'imported' ? (
+      {tab === 'pre-registered' ? (
         <>
           <p className="mb-md text-body-md text-on-surface-variant">
-            <span className="text-on-surface">{importedTotal.toLocaleString()}</span> imported
+            <span className="text-on-surface">{importedTotal.toLocaleString()}</span> pre-registered
             {' · '}
             <span className="text-on-surface">{importedConverted.toLocaleString()}</span> have
             registered so far
@@ -278,11 +279,11 @@ export default function FarmersPage() {
               loading={contacts.loading}
               empty={{
                 icon: 'contacts',
-                title: 'No imported contacts',
+                title: 'No pre-registered farmers',
                 description:
                   cq || cConverted
                     ? 'Try clearing the search or filter.'
-                    : 'Import a roster with scripts/import-farmer-contacts.js to see contacts here.',
+                    : 'Add a roster with scripts/import-farmer-contacts.js to see pre-registered farmers here.',
               }}
               footer={<Pagination meta={contacts.meta} onPageChange={setCPage} />}
             />

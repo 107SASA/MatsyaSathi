@@ -63,10 +63,39 @@ function bodyOf(message) {
     case 'image':
     case 'video':
     case 'document':
-      return message[type]?.caption || `[${type}]`;
+    case 'audio':
+    case 'sticker':
+      // Attachments: the caption is the text; the file itself is in media fields.
+      return message[type]?.caption ?? '';
+    case 'location': {
+      const { name, address, latitude, longitude } = message.location ?? {};
+      const parts = [name, address, latitude != null ? `📍 ${latitude}, ${longitude}` : null];
+      return parts.filter(Boolean).join('\n') || '[location]';
+    }
     default:
       return `[${type}]`;
   }
+}
+
+const MEDIA_TYPES = Object.freeze({
+  image: 'IMAGE',
+  video: 'VIDEO',
+  audio: 'AUDIO',
+  document: 'DOCUMENT',
+  sticker: 'STICKER',
+});
+
+/** Attachment columns for an inbound media message, else {}. */
+function mediaOf(message) {
+  const mediaType = MEDIA_TYPES[message.type];
+  const media = mediaType ? message[message.type] : null;
+  if (!media?.id) return {};
+  return {
+    mediaType,
+    waMediaId: String(media.id),
+    mediaMime: media.mime_type ? String(media.mime_type) : null,
+    mediaFileName: media.filename ? String(media.filename).slice(0, 255) : null,
+  };
 }
 
 /** Farmer.phone is stored as entered, so try the common Indian spellings. */
@@ -99,7 +128,7 @@ async function recordInbound(message) {
       where: { waContactId },
       create: { waContactId, farmerId: farmer?.id ?? null },
       update: farmer ? { farmerId: farmer.id } : {},
-      select: { id: true, status: true },
+      select: { id: true, status: true, assignedToId: true },
     });
 
     // ON CONFLICT DO NOTHING on waMessageId: Meta retries deliveries, and a
@@ -111,6 +140,7 @@ async function recordInbound(message) {
           direction: 'INBOUND',
           author: 'FARMER',
           body: bodyOf(message),
+          ...mediaOf(message),
           waMessageId,
           status: 'DELIVERED',
           createdAt: at,
@@ -132,8 +162,11 @@ async function recordInbound(message) {
         lastInboundAt: at,
         lastMessageAt: at,
         unreadCount: { increment: 1 },
-        // A new message reopens a resolved thread; the bot picks it up again.
-        ...(conversation.status === 'RESOLVED' ? { status: 'BOT' } : {}),
+        // A new message reopens a resolved thread: back to its assigned
+        // agent if it has one (the AI stays off), else the bot picks it up.
+        ...(conversation.status === 'RESOLVED'
+          ? { status: conversation.assignedToId ? 'HUMAN' : 'BOT' }
+          : {}),
       },
     });
 
@@ -148,8 +181,19 @@ async function recordInbound(message) {
       messageId: created.id,
       status: updated.status,
       farmerId: farmer?.id ?? null,
+      hasMedia: Boolean(mediaOf(message).waMediaId),
     };
   });
+
+  // Meta's download links expire within minutes: copy the file right away.
+  if (inbound?.hasMedia) {
+    await enqueue(JOB_TYPES.MEDIA_FETCH, { messageId: inbound.messageId }).catch((err) => {
+      logger.warn('whatsapp.media_fetch.enqueue_failed', {
+        messageId: inbound.messageId,
+        err: err.message,
+      });
+    });
+  }
 
   if (inbound?.farmerId) {
     await linkRecentEnquiries(inbound.farmerId, inbound.conversationId).catch((err) => {

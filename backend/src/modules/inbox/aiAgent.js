@@ -1,5 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod/v4';
 
 import { config } from '../../config/env.js';
@@ -7,18 +5,15 @@ import { logger } from '../../config/logger.js';
 import { prisma } from '../../db/prisma.js';
 import { enqueue } from '../../lib/jobQueue.js';
 import { JOB_TYPES } from '../webhooks/jobTypes.js';
-import { requestHandoff } from './handoff.js';
+import { createAiProvider } from './aiProviders/index.js';
+import { ackText, requestHandoff } from './handoff.js';
 
 /**
  * WhatsApp AI agent. Runs ONLY as the `whatsapp.ai_reply` job handler, never
  * inline in the webhook, so a slow or failing model call cannot affect ingest.
- *
- * Request layout for prompt caching (render order tools -> system -> messages):
- *   tools (fixed definitions) -> system prompt -> catalog [cache breakpoint]
- *   -> recent conversation (volatile, last).
+ * The model vendor is pluggable (WHATSAPP_AI_PROVIDER, see ./aiProviders).
  */
 
-export const AI_MODEL = 'claude-opus-5';
 const HISTORY_LIMIT = 20;
 const MAX_ITERATIONS = 6;
 const SEARCH_LIMIT = 5;
@@ -26,9 +21,16 @@ const SEARCH_LIMIT = 5;
 const SYSTEM_PROMPT = `You are Matsya Sathi's WhatsApp assistant for fish and shrimp farmers in India. You help with day-to-day aquaculture questions - water quality, feeding, stocking, common disease signs, pond management - and point farmers to the right Matsya Sathi expert or learning material.
 
 How to reply:
-- Reply in the language and script the farmer wrote in (Hindi, Bengali, English, or a mix). Keep replies short and practical for a phone screen: plain text, no markdown headings or tables.
+- Language: reply in the language and script of the farmer's MOST RECENT message only - never switch language because of their location, profile, or earlier messages. English message -> English reply. Each farmer message ends with a "[Reply language: ...]" note added by Matsya Sathi (not written by the farmer); always follow it and never mention it.
+- Keep replies short and practical for a phone screen: plain text, at most 5 short points, no markdown headings or tables.
 - Use get_farmer_profile when their species, pond size, or location would change your advice. Use search_doctors and search_tutorials to recommend real Matsya Sathi experts and lessons; never invent names, phone numbers, or links.
+- Never tell the farmer to contact an expert directly and never offer expert phone numbers or profile links: experts are reached only through this chat. If the farmer needs the expert, use request_human_handoff.
 - End every reply that gives advice with one short line, in the farmer's language, saying this is general guidance and not a veterinary prescription, and that a Matsya Sathi expert can confirm.
+
+Messages from the Matsya Sathi app:
+- A consultation from the app starts like "Hello Matsya Sathi, I'd like advice from Dr. <name> about <topic>" followed by Expert / Topic / Farmer / Location / Species lines and "My problem:". It is logged in the app as an enquiry for that expert. Use those details as context and answer the problem written after "My problem:" right away (ask at most one short follow-up question if it is essential). If "My problem:" is empty, greet the farmer and ask them to describe the problem (symptoms, since when, how many animals affected).
+- A message starting "Hello Matsya Sathi, I need help with the Matsya Sathi farmer app" is an app support request (login, profile, app problems). Help if you can; for account changes or bugs you cannot solve, hand off.
+- If the farmer specifically wants the named expert to answer, hand off and include the expert's name and topic in the reason.
 
 Hand off to a human - call request_human_handoff, then tell the farmer briefly that a team member will follow up here - when:
 - the farmer reports mass mortality or sudden large-scale deaths of fish or shrimp;
@@ -95,20 +97,86 @@ async function buildCatalog() {
   ].join('\n');
 }
 
+// ---------------------------------------------------------------------------
+// Reply language: decided in code from the farmer's latest words, so the model
+// cannot drift into Hindi/Bengali because of the farmer's location or history.
+// ---------------------------------------------------------------------------
+
+const APP_PROBLEM = /My problem:\s*([\s\S]*)$/i;
+
+const REPLY_LANGUAGES = {
+  hindi: 'Hindi, in Devanagari script',
+  bengali: 'Bengali, in Bengali script',
+  latin:
+    'the language of this message, in English (Latin) letters - English if it is English; if it is Hindi or Bengali typed in English letters (e.g. "mera talab sukh raha hai"), reply the same way in English letters. Do not use Devanagari or Bengali script',
+};
+
+/**
+ * 'hindi' | 'bengali' | 'latin' from the dominant script of the farmer's own
+ * words. For app messages only the text after "My problem:" counts - the rest
+ * is an English template.
+ */
+export function detectReplyLanguage(text) {
+  let value = String(text ?? '');
+  const problem = value.match(APP_PROBLEM)?.[1]?.trim();
+  if (problem) value = problem;
+  const count = (re) => (value.match(re) ?? []).length;
+  const devanagari = count(/[\u0900-\u097F]/g);
+  const bengali = count(/[\u0980-\u09FF]/g);
+  const latin = count(/[A-Za-z]/g);
+  if (bengali > devanagari && bengali >= latin) return 'bengali';
+  if (devanagari > 0 && devanagari >= latin) return 'hindi';
+  return 'latin';
+}
+
 /**
  * Recent thread as alternating turns: farmer -> user, anything we sent
- * (AI / agent / system) -> assistant. Must start with a user turn.
+ * (AI / agent / system) -> assistant. Must start with a user turn. The last
+ * farmer turn gets the reply-language note; it is rebuilt fresh every job, so
+ * notes never pile up in history.
  */
 function toModelMessages(history) {
   const turns = [];
   for (const message of history) {
     const role = message.direction === 'INBOUND' ? 'user' : 'assistant';
+    const content = describeMessage(message);
     const last = turns.at(-1);
-    if (last?.role === role) last.content += `\n\n${message.body}`;
-    else turns.push({ role, content: message.body });
+    if (last?.role === role) last.content += `\n\n${content}`;
+    else turns.push({ role, content });
   }
   while (turns.length && turns[0].role !== 'user') turns.shift();
+
+  const last = turns.at(-1);
+  const language = farmerLanguage(history);
+  if (language && last?.role === 'user') {
+    last.content += `\n\n[Reply language: ${REPLY_LANGUAGES[language]}.]`;
+  }
   return turns;
+}
+
+// Attachments that always go to a human (stickers are just reactions).
+const HANDOFF_MEDIA = new Set(['IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT']);
+const MEDIA_LABELS = {
+  IMAGE: 'photo',
+  VIDEO: 'video',
+  AUDIO: 'voice note',
+  DOCUMENT: 'document',
+  STICKER: 'sticker',
+};
+
+/** Message text for the model; attachments become a short bracketed note. */
+function describeMessage(message) {
+  if (!message.mediaType) return message.body;
+  const who = message.direction === 'INBOUND' ? 'Farmer' : 'Matsya Sathi team';
+  const name = message.mediaFileName ? ` "${message.mediaFileName}"` : '';
+  const note = `[${who} sent a ${MEDIA_LABELS[message.mediaType]}${name}]`;
+  return message.body ? `${note} ${message.body}` : note;
+}
+
+/** Reply language from the farmer's latest message that has text, else null. */
+function farmerLanguage(history) {
+  const latest = history.findLast((m) => m.direction === 'INBOUND' && m.body?.trim());
+  return latest ? detectReplyLanguage(latest.body) : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -116,7 +184,7 @@ function toModelMessages(history) {
 // ---------------------------------------------------------------------------
 
 function buildTools(conversation, state) {
-  const getFarmerProfile = betaZodTool({
+  const getFarmerProfile = {
     name: 'get_farmer_profile',
     description:
       "Get the registered Matsya Sathi profile of the farmer in this chat: location, species farmed, pond size and stocking density. Returns a note if the WhatsApp number isn't linked to a registered farmer.",
@@ -139,9 +207,9 @@ function buildTools(conversation, state) {
       });
       return farmer ? JSON.stringify(farmer) : 'Farmer profile not found.';
     },
-  });
+  };
 
-  const searchDoctors = betaZodTool({
+  const searchDoctors = {
     name: 'search_doctors',
     description:
       'Search active Matsya Sathi aquaculture experts by topic (e.g. "shrimp disease", "water quality") and/or language. Farmers consult them through the Matsya Sathi app.',
@@ -185,9 +253,9 @@ function buildTools(conversation, state) {
         })),
       );
     },
-  });
+  };
 
-  const searchTutorials = betaZodTool({
+  const searchTutorials = {
     name: 'search_tutorials',
     description:
       'Search Matsya Sathi learning material (videos and PDFs) by keyword or category. Returns titles and links to share with the farmer.',
@@ -227,9 +295,9 @@ function buildTools(conversation, state) {
         })),
       );
     },
-  });
+  };
 
-  const requestHumanHandoff = betaZodTool({
+  const requestHumanHandoff = {
     name: 'request_human_handoff',
     description:
       'Hand this conversation to the Matsya Sathi team. Use for mass mortality, anything needing chemical/drug/antibiotic dosing amounts, low confidence, out-of-scope requests, or when the farmer asks for a person. After calling it, tell the farmer a team member will follow up here.',
@@ -241,7 +309,7 @@ function buildTools(conversation, state) {
       state.handedOff = true;
       return 'Handoff requested. The team has been alerted. Briefly tell the farmer a team member will follow up here.';
     },
-  });
+  };
 
   // Fixed order - part of the cached prefix.
   return [getFarmerProfile, searchDoctors, searchTutorials, requestHumanHandoff];
@@ -251,41 +319,15 @@ function buildTools(conversation, state) {
 // Job handler
 // ---------------------------------------------------------------------------
 
-let client = null;
-function getClient() {
-  client ??= new Anthropic({ apiKey: config.whatsapp.anthropicApiKey, timeout: 60_000, maxRetries: 2 });
-  return client;
+let provider = null;
+function getProvider() {
+  provider ??= createAiProvider(config.whatsapp.ai, { maxIterations: MAX_ITERATIONS });
+  return provider;
 }
 
-/** Tests only: swap in a fake Anthropic client (null restores the real one). */
-export function setAiClientForTests(fake) {
-  client = fake;
-}
-
-function textOf(message) {
-  return (message?.content ?? [])
-    .filter((block) => block.type === 'text')
-    .map((block) => block.text)
-    .join('\n')
-    .trim();
-}
-
-/** Token counts only - no message content, no phone numbers. */
-function logUsage(conversationId, turn, message) {
-  const usage = message.usage ?? {};
-  const entry = {
-    conversationId,
-    turn,
-    model: message.model,
-    stopReason: message.stop_reason,
-    inputTokens: usage.input_tokens ?? 0,
-    outputTokens: usage.output_tokens ?? 0,
-    cacheWriteTokens: usage.cache_creation_input_tokens ?? 0,
-    cacheReadTokens: usage.cache_read_input_tokens ?? 0,
-    fallback: (usage.iterations ?? []).some((it) => it.type === 'fallback_message'),
-  };
-  logger.info('ai.usage', entry);
-  return entry;
+/** Tests only: swap in a fake provider (null restores the configured one). */
+export function setAiProviderForTests(fake) {
+  provider = fake;
 }
 
 /**
@@ -303,7 +345,7 @@ async function loadContext(conversationId, messageId) {
     where: { conversationId },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: HISTORY_LIMIT,
-    select: { id: true, direction: true, body: true },
+    select: { id: true, direction: true, body: true, mediaType: true, mediaFileName: true },
   });
   history.reverse();
 
@@ -324,12 +366,26 @@ export async function runAiReply({ conversationId, messageId }) {
     return;
   }
   const { conversation, history, unanswered } = ctx;
+  const language = farmerLanguage(history);
+
+  // Photos, videos, voice notes and documents always go to a person.
+  const attachment = unanswered.find((m) => HANDOFF_MEDIA.has(m.mediaType));
+  if (attachment) {
+    await requestHandoff(conversationId, {
+      reason: `Farmer sent a ${MEDIA_LABELS[attachment.mediaType]} - please review it.`,
+      source: 'media',
+      ackFarmer: true,
+      ackBody: ackText('media', language),
+    });
+    return;
+  }
 
   if (unanswered.some((m) => wantsHuman(m.body))) {
     await requestHandoff(conversationId, {
       reason: 'Farmer asked to talk to a person.',
       source: 'keyword',
       ackFarmer: true,
+      ackBody: ackText('handoff', language),
     });
     return;
   }
@@ -337,52 +393,32 @@ export async function runAiReply({ conversationId, messageId }) {
   const state = { handedOff: false };
   const catalog = await buildCatalog();
 
-  const runner = getClient().beta.messages.toolRunner({
-    model: AI_MODEL,
-    max_tokens: 16000,
-    max_iterations: MAX_ITERATIONS,
-    // Refusals are retried server-side on Anthropic's recommended fallback model.
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    thinking: { type: 'adaptive' },
-    output_config: { effort: 'low' },
-    // Auto-cache the growing conversation across tool-loop iterations.
-    cache_control: { type: 'ephemeral' },
-    system: [
-      { type: 'text', text: SYSTEM_PROMPT },
-      { type: 'text', text: catalog, cache_control: { type: 'ephemeral' } },
-    ],
+  const result = await getProvider().reply({
+    conversationId,
+    system: SYSTEM_PROMPT,
+    catalog,
     tools: buildTools(conversation, state),
     messages: toModelMessages(history),
   });
 
-  let final = null;
-  const totals = { inputTokens: 0, outputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0 };
-  let turn = 0;
-  for await (const message of runner) {
-    turn += 1;
-    const entry = logUsage(conversationId, turn, message);
-    for (const key of Object.keys(totals)) totals[key] += entry[key];
-    final = message;
-  }
-  logger.info('ai.usage.total', { conversationId, model: AI_MODEL, turns: turn, ...totals });
-
-  if (final?.stop_reason === 'refusal') {
+  if (result.refused) {
     await requestHandoff(conversationId, {
       reason: 'The AI assistant could not answer this message.',
       source: 'ai_refusal',
       ackFarmer: true,
+      ackBody: ackText('handoff', language),
     });
     return;
   }
 
-  const reply = textOf(final);
+  const reply = result.text;
   if (!reply) {
     if (!state.handedOff) {
       await requestHandoff(conversationId, {
-        reason: `The AI assistant produced no reply (stop reason: ${final?.stop_reason ?? 'none'}).`,
+        reason: `The AI assistant produced no reply (stop reason: ${result.stopReason ?? 'none'}).`,
         source: 'ai_failure',
         ackFarmer: true,
+        ackBody: ackText('failure', language),
       });
     }
     return;
@@ -392,15 +428,20 @@ export async function runAiReply({ conversationId, messageId }) {
 }
 
 /** Store the AI reply and queue it for sending - unless the world moved on. */
+const DISCARD = Symbol('discard AI reply');
+
 async function saveReply(conversationId, messageId, body) {
   const now = new Date();
   const saved = await prisma.$transaction(async (tx) => {
-    const conversation = await tx.conversation.findUnique({
-      where: { id: conversationId },
-      select: { status: true },
+    // Conditional UPDATE = row lock + status check in one step: a concurrent
+    // "Take over" / "Assign" either commits first (we see HUMAN and discard)
+    // or waits for this transaction. An AI reply never lands after a takeover.
+    const { count: stillBot } = await tx.conversation.updateMany({
+      where: { id: conversationId, status: { in: ['BOT', 'HANDOFF_REQUESTED'] } },
+      data: { lastMessageAt: now },
     });
-    // An admin took over (HUMAN) or closed the thread while the model ran.
-    if (!conversation || !['BOT', 'HANDOFF_REQUESTED'].includes(conversation.status)) return null;
+    // An admin took over (HUMAN), assigned, or closed the thread while the model ran.
+    if (!stillBot) return null;
 
     const trigger = await tx.message.findUnique({
       where: { id: messageId },
@@ -412,8 +453,9 @@ async function saveReply(conversationId, messageId, body) {
           select: { id: true },
         })
       : null;
-    // A newer farmer message (its own job will answer) or an agent reply landed.
-    if (!trigger || newer) return null;
+    // A newer farmer message (its own job will answer) or an agent reply
+    // landed. Throw to roll back the lastMessageAt bump above.
+    if (!trigger || newer) throw DISCARD;
 
     const message = await tx.message.create({
       data: {
@@ -426,9 +468,11 @@ async function saveReply(conversationId, messageId, body) {
       },
       select: { id: true },
     });
-    await tx.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: now } });
     await enqueue(JOB_TYPES.SEND, { messageId: message.id }, now, { client: tx });
     return message;
+  }).catch((err) => {
+    if (err === DISCARD) return null;
+    throw err;
   });
 
   if (saved) logger.info('ai.reply.saved', { conversationId, messageId: saved.id });
@@ -436,12 +480,25 @@ async function saveReply(conversationId, messageId, body) {
 }
 
 /** onDead hook: the model kept failing - get a human on it instead. */
-export function handoffAfterAiFailure({ conversationId }) {
+/**
+ * onDead hook: the model call failed for good (invalid/expired API key, no
+ * credits, provider outage) - send the farmer the fallback message in their
+ * language and get a human on it.
+ */
+export async function handoffAfterAiFailure({ conversationId }, err) {
+  logger.error('ai.reply.failed', { conversationId, error: err?.message?.slice(0, 300) ?? null });
+  const history = await prisma.message.findMany({
+    where: { conversationId, direction: 'INBOUND' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: 5,
+    select: { direction: true, body: true },
+  });
   return requestHandoff(conversationId, {
-    reason: 'The AI assistant is unavailable right now.',
+    reason: 'The AI assistant could not reply (check the AI API key / provider). Please answer the farmer.',
     source: 'ai_failure',
     ackFarmer: true,
+    ackBody: ackText('failure', farmerLanguage(history.reverse())),
   });
 }
 
-export default { runAiReply, handoffAfterAiFailure, wantsHuman, AI_MODEL };
+export default { runAiReply, handoffAfterAiFailure, wantsHuman, detectReplyLanguage };

@@ -17,6 +17,13 @@ export const ADMIN_MODULES = [
 
 export const ALL_MODULE_KEYS = ADMIN_MODULES.map((m) => m.key);
 
+/**
+ * Sections switched off for everyone (sidebar, routes, role editor) without
+ * touching stored role permissions, so re-enabling is a one-line change.
+ * Enquiries: on hold until the product decision is made (2026-10-02).
+ */
+export const HIDDEN_MODULES = new Set(['enquiries']);
+
 export const DEFAULT_STAFF_MODULES = ALL_MODULE_KEYS.filter(
   (k) => k !== 'reports' && k !== 'admin-users',
 );
@@ -35,12 +42,12 @@ export function effectivePermissions(user) {
 }
 
 export function canAccess(user, moduleKey) {
-  return effectivePermissions(user).includes(moduleKey);
+  return !HIDDEN_MODULES.has(moduleKey) && effectivePermissions(user).includes(moduleKey);
 }
 
 export function firstAllowedPath(user) {
   const perms = new Set(effectivePermissions(user));
-  const hit = ADMIN_MODULES.find((m) => perms.has(m.key));
+  const hit = ADMIN_MODULES.find((m) => perms.has(m.key) && !HIDDEN_MODULES.has(m.key));
   if (!hit) return '/';
   return hit.key === 'dashboard' ? '/' : `/${hit.key}`;
 }

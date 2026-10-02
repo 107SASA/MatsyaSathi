@@ -65,6 +65,15 @@ export function initials(name) {
 }
 
 /** Compact number: 45230 -> "45.2k" */
+/** "820 KB", "4.2 MB". */
+export function formatBytes(n) {
+  if (n == null || Number.isNaN(Number(n))) return '';
+  const value = Number(n);
+  if (value < 1024) return `${value} B`;
+  if (value < 1024 * 1024) return `${Math.round(value / 1024)} KB`;
+  return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function compactNumber(n) {
   if (n == null) return '—';
   return new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(n);

@@ -77,8 +77,8 @@
       ]
     ],
     "extra": {
-      "//": "Official Matsya Sathi WhatsApp number, E.164 digits only (country code + number, no +). Placeholder until the real business line is provisioned; override per-build with EXPO_PUBLIC_SUPPORT_WHATSAPP.",
-      "supportWhatsApp": "910000000000",
+      "//": "Official Matsya Sathi WhatsApp number, E.164 digits only (country code + number, no +). The WhatsApp Cloud API line answered by the AI agent (backend WHATSAPP_PHONE_NUMBER_ID); override per-build with EXPO_PUBLIC_SUPPORT_WHATSAPP.",
+      "supportWhatsApp": "918334932233",
       "eas": {
         "projectId": "b37b53e5-c835-488d-ad66-9877f5380160"
       }

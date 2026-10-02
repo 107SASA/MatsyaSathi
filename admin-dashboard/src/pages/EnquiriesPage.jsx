@@ -278,12 +278,25 @@ export default function EnquiriesPage() {
               )}
             </div>
 
-            <Link
-              to={`/farmers?q=${encodeURIComponent(farmer?.phone || farmer?.name || '')}`}
-              className="mb-4 inline-flex text-label-md text-primary hover:underline"
-            >
-              View farmer profile
-            </Link>
+            <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-label-md">
+              <Link
+                to={`/farmers?q=${encodeURIComponent(farmer?.phone || farmer?.name || '')}`}
+                className="text-primary hover:underline"
+              >
+                View farmer profile
+              </Link>
+              {/* Linked by the webhook when the farmer's WhatsApp message arrives. */}
+              {enquiry.conversationId ? (
+                <Link
+                  to={`/inbox?c=${encodeURIComponent(enquiry.conversationId)}`}
+                  className="text-primary hover:underline"
+                >
+                  Open WhatsApp chat
+                </Link>
+              ) : (
+                <span className="text-on-surface-variant">No WhatsApp message received yet</span>
+              )}
+            </div>
 
             <DetailRow label="Location">
               {[farmer?.village, farmer?.district, farmer?.state].filter(Boolean).join(', ') || '—'}

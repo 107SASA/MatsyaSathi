@@ -1,9 +1,13 @@
+import { randomUUID } from 'node:crypto';
+
 import { prisma } from '../../db/prisma.js';
 import { hasModule } from '../../lib/adminPermissions.js';
 import { badRequest, notFound } from '../../lib/httpError.js';
 import { enqueue } from '../../lib/jobQueue.js';
 import { toSkipTake, paginated } from '../../lib/pagination.js';
+import { getObjectStream, uploadPrivateObject } from '../../lib/spaces.js';
 import { isWithinServiceWindow } from '../../lib/whatsappCloud.js';
+import { validateAttachment } from '../../lib/whatsappMedia.js';
 import { JOB_TYPES } from '../webhooks/jobTypes.js';
 
 const ADMIN_SELECT = { id: true, name: true, userId: true };
@@ -16,7 +20,14 @@ function conversationInclude(adminId) {
     messages: {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 1,
-      select: { body: true, direction: true, author: true, createdAt: true },
+      select: {
+        body: true,
+        direction: true,
+        author: true,
+        createdAt: true,
+        mediaType: true,
+        mediaFileName: true,
+      },
     },
   };
 }
@@ -47,6 +58,19 @@ function serializeConversation(row, now = new Date()) {
   };
 }
 
+/** Attachment metadata; the file itself is fetched from GET /inbox/messages/:id/media. */
+function serializeMedia(row) {
+  if (!row.mediaType) return null;
+  return {
+    type: row.mediaType,
+    mime: row.mediaMime ?? null,
+    fileName: row.mediaFileName ?? null,
+    size: row.mediaSize ?? null,
+    // pending: still being copied from WhatsApp; failed: could not be copied.
+    state: row.mediaKey ? 'ready' : row.mediaFailed ? 'failed' : 'pending',
+  };
+}
+
 function serializeMessage(row) {
   return {
     id: row.id,
@@ -54,7 +78,7 @@ function serializeMessage(row) {
     author: row.author,
     authorAdmin: row.authorAdmin ?? null,
     body: row.body,
-    mediaUrl: row.mediaUrl,
+    media: serializeMedia(row),
     status: row.status,
     createdAt: row.createdAt,
   };
@@ -86,7 +110,8 @@ async function unreadTotal(adminId) {
 
 export async function listConversations(adminId, { status, assignee, q, page, pageSize }) {
   const where = {};
-  if (status) where.status = status;
+  if (status === 'UNRESOLVED') where.status = { not: 'RESOLVED' };
+  else if (status) where.status = status;
   if (assignee === 'me') where.assignedToId = adminId;
   else if (assignee === 'unassigned') where.assignedToId = null;
   else if (assignee) where.assignedToId = assignee;
@@ -115,8 +140,24 @@ export async function listConversations(adminId, { status, assignee, q, page, pa
   };
 }
 
+const LINKED_ENQUIRY_LIMIT = 5;
+
+/** Detail view also carries the app enquiries this thread continues. */
 export async function getConversation(adminId, id) {
-  return serializeConversation(await findConversationOr404(id, adminId));
+  const conversation = serializeConversation(await findConversationOr404(id, adminId));
+  const enquiries = await prisma.enquiry.findMany({
+    where: { conversationId: id },
+    orderBy: { createdAt: 'desc' },
+    take: LINKED_ENQUIRY_LIMIT,
+    select: {
+      id: true,
+      status: true,
+      createdAt: true,
+      doctor: { select: { id: true, name: true } },
+      category: { select: { id: true, name: true } },
+    },
+  });
+  return { ...conversation, enquiries };
 }
 
 /**
@@ -144,7 +185,68 @@ export async function listMessages(id, { before, limit }) {
 }
 
 /** Agent reply: store as QUEUED, hand the conversation to a human, enqueue the send. */
-export async function reply(adminId, id, { body }) {
+export function reply(adminId, id, { body }) {
+  return createAgentMessage(adminId, id, { body });
+}
+
+/**
+ * Agent attachment (photo, video, audio, document) with an optional caption.
+ * Stored privately in the bucket, then sent by the `whatsapp.send` job.
+ * WhatsApp only allows attachments inside the 24h customer-service window.
+ */
+export async function sendAttachment(adminId, id, { buffer, originalName, caption }) {
+  const conversation = await prisma.conversation.findUnique({
+    where: { id },
+    select: { lastInboundAt: true },
+  });
+  if (!conversation) throw notFound('Conversation not found.');
+  if (!isWithinServiceWindow(conversation.lastInboundAt)) {
+    throw badRequest(
+      "Attachments can only be sent within 24 hours of the farmer's last message. Send a text reply instead - WhatsApp delivers it as the approved template.",
+    );
+  }
+
+  const file = validateAttachment({ buffer, originalName });
+  const objectKey = `whatsapp/outbound/${randomUUID()}.${file.ext}`;
+  await uploadPrivateObject({ buffer, objectKey, mime: file.mime });
+
+  return createAgentMessage(adminId, id, {
+    body: caption ?? '',
+    mediaType: file.type,
+    mediaMime: file.mime,
+    mediaFileName: file.fileName,
+    mediaSize: file.size,
+    mediaKey: objectKey,
+  });
+}
+
+/**
+ * The stored file behind a message, for the admin inbox to display.
+ * @returns {Promise<{ body: import('node:stream').Readable, mime: string, size: number|null, fileName: string }>}
+ */
+export async function getMessageMedia(messageId) {
+  const message = await prisma.message.findUnique({
+    where: { id: messageId },
+    select: { mediaType: true, mediaKey: true, mediaMime: true, mediaFileName: true, mediaFailed: true },
+  });
+  if (!message?.mediaType) throw notFound('This message has no attachment.');
+  if (!message.mediaKey) {
+    throw notFound(
+      message.mediaFailed
+        ? 'This attachment could not be downloaded from WhatsApp.'
+        : 'This attachment is still downloading. Try again in a moment.',
+    );
+  }
+  const object = await getObjectStream(message.mediaKey);
+  return {
+    body: object.body,
+    mime: message.mediaMime || object.contentType || 'application/octet-stream',
+    size: object.contentLength ?? null,
+    fileName: message.mediaFileName || `${message.mediaType.toLowerCase()}-${messageId}`,
+  };
+}
+
+async function createAgentMessage(adminId, id, data) {
   const now = new Date();
   const message = await prisma.$transaction(async (tx) => {
     const conversation = await tx.conversation.findUnique({
@@ -159,7 +261,7 @@ export async function reply(adminId, id, { body }) {
         direction: 'OUTBOUND',
         author: 'AGENT',
         authorAdminId: adminId,
-        body,
+        ...data,
         status: 'QUEUED',
         createdAt: now,
       },

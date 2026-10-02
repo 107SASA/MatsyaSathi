@@ -44,6 +44,25 @@ export function composeEnquiryMessage(c: EnquiryContext): string {
   ].join("\n");
 }
 
+/**
+ * Pre-filled Help & Support message. The opening line is what the WhatsApp
+ * assistant recognises as an app support request — keep it stable.
+ */
+export function composeSupportMessage(
+  problem: string,
+  farmer?: { name: string; village: string; district: string; state: string } | null,
+): string {
+  const lines = ["Hello Matsya Sathi, I need help with the Matsya Sathi farmer app.", ""];
+  if (farmer) {
+    const place = [farmer.village, farmer.district, farmer.state].filter(Boolean).join(", ");
+    lines.push(`• Farmer: ${farmer.name}`);
+    if (place) lines.push(`• Location: ${place}`);
+    lines.push("");
+  }
+  lines.push(`My problem: ${problem.trim()}`);
+  return lines.join("\n");
+}
+
 export type WhatsAppOutcome =
   | { status: "opened" }
   | { status: "no-number" }

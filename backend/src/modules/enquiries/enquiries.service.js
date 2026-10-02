@@ -181,9 +181,11 @@ export async function listMyEnquiries(user, { page, pageSize }) {
 
   const where = { farmerId: farmer.id };
   // The caller is this farmer — skip their own profile row so the history
-  // payload stays small.
+  // payload stays small. Never the doctor's phone: farmers reach experts only
+  // through the Matsya Sathi WhatsApp number.
+  const { phone: _phone, ...doctorSelect } = listInclude.doctor.select;
   const mineInclude = {
-    doctor: listInclude.doctor,
+    doctor: { select: doctorSelect },
     category: listInclude.category,
   };
   const [items, total] = await Promise.all([

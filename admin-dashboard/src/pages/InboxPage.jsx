@@ -10,6 +10,14 @@ import { formatDateTime, formatPhone, formatRelativeTime } from '../lib/format.j
 import Avatar from '../components/Avatar.jsx';
 import Button from '../components/Button.jsx';
 import Icon from '../components/Icon.jsx';
+import {
+  ATTACHMENT_ACCEPT,
+  AttachmentDraft,
+  ImageLightbox,
+  MessageAttachment,
+  checkAttachment,
+  mediaPreviewLabel,
+} from '../components/InboxAttachment.jsx';
 import ListControls from '../components/ListControls.jsx';
 import Modal from '../components/Modal.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
@@ -19,12 +27,16 @@ import { EmptyState, ErrorState, LoadingState } from '../components/states.jsx';
 const POLL_MS = 30_000;
 const PAGE_SIZE = 30;
 
-const CONVERSATION_STATUS = {
-  BOT: { label: 'Bot', variant: 'info' },
-  HANDOFF_REQUESTED: { label: 'Needs agent', variant: 'error' },
-  HUMAN: { label: 'Agent', variant: 'success' },
-  RESOLVED: { label: 'Resolved', variant: 'neutral' },
-};
+// Admins work with two states. BOT / HANDOFF_REQUESTED / HUMAN still exist on
+// the server, but only to decide whether the AI may reply.
+const STATUS_FILTERS = [
+  { value: 'UNRESOLVED', label: 'Unresolved' },
+  { value: 'RESOLVED', label: 'Resolved' },
+];
+const statusMeta = (status) =>
+  status === 'RESOLVED'
+    ? { label: 'Resolved', variant: 'success' }
+    : { label: 'Unresolved', variant: 'info' };
 
 const MESSAGE_STATUS = {
   QUEUED: { label: 'Queued', variant: 'neutral' },
@@ -60,7 +72,8 @@ function authorLabel(message, conversation) {
 function previewOf(message) {
   if (!message) return 'No messages yet';
   const prefix = message.author === 'AI' ? 'AI: ' : message.author === 'AGENT' ? 'Agent: ' : '';
-  return `${prefix}${message.body}`;
+  const media = mediaPreviewLabel(message);
+  return `${prefix}${media ? `📎 ${media}` : message.body}`;
 }
 
 /** Oldest-first, de-duplicated by id; later copies win (status updates). */
@@ -110,9 +123,9 @@ export default function InboxPage() {
   const select = (id) => setSearchParams({ c: id }, { replace: true });
 
   return (
-    <div className="flex h-full">
-      <aside className="flex w-[380px] shrink-0 flex-col border-r border-outline-variant bg-surface-container-lowest">
-        <div className="border-b border-outline-variant px-md pt-md">
+    <div className="flex h-full min-h-0 overflow-hidden">
+      <aside className="flex h-full min-h-0 w-[380px] shrink-0 flex-col border-r border-outline-variant bg-surface-container-lowest">
+        <div className="shrink-0 border-b border-outline-variant px-md pt-md">
           <div className="mb-3 flex items-baseline justify-between gap-3">
             <h1 className="text-title-lg text-on-surface">WhatsApp Inbox</h1>
             {list.data?.unreadTotal > 0 && (
@@ -125,6 +138,7 @@ export default function InboxPage() {
             search={q}
             onSearch={setQ}
             searchPlaceholder="Search name or number…"
+            inline
             filterCount={(status ? 1 : 0) + (assignee ? 1 : 0)}
             onReset={() => {
               setStatus('');
@@ -133,9 +147,9 @@ export default function InboxPage() {
           >
             <SelectField label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">All statuses</option>
-              {Object.entries(CONVERSATION_STATUS).map(([key, meta]) => (
-                <option key={key} value={key}>
-                  {meta.label}
+              {STATUS_FILTERS.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
                 </option>
               ))}
             </SelectField>
@@ -158,7 +172,8 @@ export default function InboxPage() {
           </ListControls>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        {/* Scroll area 1: the conversation list. */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {list.error ? (
             <ErrorState className="m-md" message={list.error} onRetry={list.refetch} />
           ) : list.loading && list.items.length === 0 ? (
@@ -174,7 +189,7 @@ export default function InboxPage() {
             <ul className="divide-y divide-outline-variant">
               {list.items.map((c) => {
                 const active = c.id === selectedId;
-                const meta = CONVERSATION_STATUS[c.status] ?? CONVERSATION_STATUS.BOT;
+                const meta = statusMeta(c.status);
                 return (
                   <li key={c.id}>
                     <button
@@ -219,7 +234,7 @@ export default function InboxPage() {
         </div>
       </aside>
 
-      <section className="flex min-w-0 flex-1 flex-col">
+      <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         {selectedId ? (
           <ThreadPane
             key={selectedId}
@@ -254,6 +269,12 @@ function ThreadPane({ conversationId, agents, currentUserId, autoRefresh, onChan
   const [draft, setDraft] = useState('');
   const [assignOpen, setAssignOpen] = useState(false);
   const [assignTo, setAssignTo] = useState('');
+  const [attachment, setAttachment] = useState(null); // File chosen in the composer
+  const [attachError, setAttachError] = useState(null);
+  const [uploadProgress, setUploadProgress] = useState(null); // 0-100 while uploading
+  const [dragOver, setDragOver] = useState(false);
+  const [lightbox, setLightbox] = useState(null); // { url, fileName, messageId }
+  const fileInputRef = useRef(null);
 
   const scrollRef = useRef(null);
   // 'bottom' | { height, top } — applied after the next messages render.
@@ -269,6 +290,21 @@ function ThreadPane({ conversationId, agents, currentUserId, autoRefresh, onChan
     const el = scrollRef.current;
     return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   };
+
+  // Scroll area 2: the thread. While the admin is at the bottom, keep it there
+  // when content grows later (photos, videos and documents load after render).
+  const listRef = useRef(null);
+  const stickToBottom = useRef(true);
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => {
+      const el = scrollRef.current;
+      if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [conversation != null, messages.length > 0]);
 
   const refresh = useCallback(
     async ({ initial = false } = {}) => {
@@ -309,6 +345,7 @@ function ThreadPane({ conversationId, agents, currentUserId, autoRefresh, onChan
     const pending = pendingScroll.current;
     if (!el || !pending) return;
     el.scrollTop = pending === 'bottom' ? el.scrollHeight : el.scrollHeight - pending.height + pending.top;
+    stickToBottom.current = pending === 'bottom';
     pendingScroll.current = null;
   }, [messages]);
 
@@ -345,17 +382,58 @@ function ThreadPane({ conversationId, agents, currentUserId, autoRefresh, onChan
     }
   };
 
+  // WhatsApp only accepts attachments inside the 24h customer-service window.
+  const canAttach = Boolean(conversation?.inServiceWindow);
+  const busy = send.busy || uploadProgress != null;
+
+  const chooseAttachment = (file) => {
+    if (!file) return;
+    setAttachError(checkAttachment(file));
+    setAttachment(file);
+  };
+  const closeLightbox = useCallback(() => setLightbox(null), []);
+
+  const afterSent = async (message) => {
+    pendingScroll.current = 'bottom';
+    setMessages((prev) => mergeMessages(prev, [message]));
+    setDraft('');
+    await refresh();
+    onChangedRef.current();
+  };
+
+  const sendAttachment = async () => {
+    if (attachError) return;
+    const form = new FormData();
+    form.append('file', attachment);
+    const caption = draft.trim();
+    if (caption) form.append('caption', caption);
+    setUploadProgress(0);
+    setAttachError(null);
+    try {
+      const { data } = await api.post(`${base}/attachments`, form, {
+        timeout: 120000,
+        onUploadProgress: (e) => e.total && setUploadProgress(Math.round((e.loaded / e.total) * 100)),
+      });
+      setAttachment(null);
+      await afterSent(data);
+    } catch (err) {
+      setAttachError(getApiErrorMessage(err));
+    } finally {
+      setUploadProgress(null);
+    }
+  };
+
   const submitReply = async (e) => {
     e?.preventDefault();
+    if (busy) return;
+    if (attachment) {
+      await sendAttachment();
+      return;
+    }
     const body = draft.trim();
-    if (!body || send.busy) return;
+    if (!body) return;
     try {
-      const message = await send.mutate(body);
-      pendingScroll.current = 'bottom';
-      setMessages((prev) => mergeMessages(prev, [message]));
-      setDraft('');
-      await refresh();
-      onChangedRef.current();
+      await afterSent(await send.mutate(body));
     } catch {
       /* send.error is shown above the box */
     }
@@ -401,7 +479,7 @@ function ThreadPane({ conversationId, agents, currentUserId, autoRefresh, onChan
     );
   }
 
-  const meta = CONVERSATION_STATUS[conversation.status] ?? CONVERSATION_STATUS.BOT;
+  const meta = statusMeta(conversation.status);
   const resolved = conversation.status === 'RESOLVED';
   // The AI answers BOT threads; a handoff is waiting for someone to take it.
   const botActive = conversation.status === 'BOT' || conversation.status === 'HANDOFF_REQUESTED';
@@ -409,7 +487,7 @@ function ThreadPane({ conversationId, agents, currentUserId, autoRefresh, onChan
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-outline-variant bg-surface px-lg py-3">
+      <header className="flex shrink-0 items-center gap-3 border-b border-outline-variant bg-surface px-lg py-3">
         <Avatar name={contactName(conversation)} src={conversation.farmer?.photoUrl} size={40} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -447,7 +525,45 @@ function ThreadPane({ conversationId, agents, currentUserId, autoRefresh, onChan
         </Button>
       </header>
 
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto bg-surface-container-low px-lg py-md">
+      {conversation.enquiries?.length > 0 && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-outline-variant bg-surface px-lg py-2">
+          <Icon name="assignment" size={16} className="text-on-surface-variant" />
+          <span className="text-label-md text-on-surface-variant">App enquiries:</span>
+          {conversation.enquiries.map((e) => (
+            <StatusBadge key={e.id} variant={e.status === 'RESOLVED' ? 'success' : 'error'}>
+              {[e.doctor?.name, e.category?.name].filter(Boolean).join(' · ') || 'Consultation'}
+              {` · ${formatDateTime(e.createdAt)}`}
+            </StatusBadge>
+          ))}
+        </div>
+      )}
+
+      <div
+        ref={scrollRef}
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface-container-low px-lg py-md"
+        onScroll={() => {
+          stickToBottom.current = nearBottom();
+        }}
+        onDragOver={(e) => {
+          if (!canAttach || !e.dataTransfer.types.includes('Files')) return;
+          e.preventDefault();
+          setDragOver(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setDragOver(false);
+        }}
+        onDrop={(e) => {
+          if (!canAttach) return;
+          e.preventDefault();
+          setDragOver(false);
+          chooseAttachment(e.dataTransfer.files?.[0]);
+        }}
+      >
+        {dragOver && (
+          <div className="pointer-events-none sticky top-0 z-10 -mx-lg -mt-md mb-md flex h-full min-h-40 items-center justify-center border-2 border-dashed border-primary bg-primary-fixed/80 text-title-md text-on-primary-fixed-variant">
+            <Icon name="upload_file" className="mr-2" /> Drop to attach
+          </div>
+        )}
         <div className="mb-md flex flex-col items-center gap-1">
           {cursor ? (
             <Button variant="ghost" icon="history" busy={olderBusy} onClick={loadOlder}>
@@ -462,42 +578,91 @@ function ThreadPane({ conversationId, agents, currentUserId, autoRefresh, onChan
         {messages.length === 0 ? (
           <EmptyState icon="chat" title="No messages yet" />
         ) : (
-          <ol className="space-y-3">
+          <ol ref={listRef} className="space-y-3">
             {messages.map((m) => (
-              <MessageBubble key={m.id} message={m} conversation={conversation} />
+              <MessageBubble key={m.id} message={m} conversation={conversation} onOpenImage={setLightbox} />
             ))}
           </ol>
         )}
       </div>
 
-      <form onSubmit={submitReply} className="border-t border-outline-variant bg-surface px-lg py-3">
+      <form onSubmit={submitReply} className="shrink-0 border-t border-outline-variant bg-surface px-lg py-3">
         {!conversation.inServiceWindow && (
           <p className="mb-2 flex items-center gap-1.5 text-label-md text-on-surface-variant">
             <Icon name="schedule" size={16} />
             The farmer last wrote over 24 hours ago, so this reply goes out as the approved
-            WhatsApp template.
+            WhatsApp template. Attachments can be sent again after the farmer messages you.
           </p>
         )}
-        {send.error && <p className="mb-2 text-label-md text-error">{send.error}</p>}
+        {(send.error || attachError) && (
+          <p className="mb-2 text-label-md text-error">{attachError || send.error}</p>
+        )}
+        {attachment && (
+          <AttachmentDraft
+            file={attachment}
+            progress={uploadProgress}
+            onRemove={() => {
+              setAttachment(null);
+              setAttachError(null);
+            }}
+          />
+        )}
         <div className="flex items-end gap-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={ATTACHMENT_ACCEPT}
+            className="hidden"
+            onChange={(e) => {
+              chooseAttachment(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={!canAttach || busy}
+            className="mb-1 rounded-full p-2.5 text-on-surface-variant hover:bg-surface-container-high disabled:cursor-not-allowed disabled:opacity-40"
+            title={
+              canAttach
+                ? 'Attach photo, video, audio or document'
+                : 'Attachments are only allowed within 24 hours of the farmer’s last message'
+            }
+            aria-label="Attach file"
+          >
+            <Icon name="attach_file" />
+          </button>
           <div className="flex-1">
             <TextAreaField
               rows={2}
-              maxLength={4096}
+              maxLength={attachment ? 1024 : 4096}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submitReply(e);
               }}
-              placeholder="Type a reply… (Ctrl+Enter to send)"
-              aria-label="Reply"
+              onPaste={(e) => {
+                const file = [...(e.clipboardData?.files ?? [])][0];
+                if (file && canAttach) {
+                  e.preventDefault();
+                  chooseAttachment(file);
+                }
+              }}
+              placeholder={
+                attachment
+                  ? 'Add a caption… (Ctrl+Enter to send)'
+                  : 'Type a reply… (Ctrl+Enter to send, paste or drop files to attach)'
+              }
+              aria-label={attachment ? 'Caption' : 'Reply'}
             />
           </div>
-          <Button type="submit" icon="send" busy={send.busy} disabled={!draft.trim() || send.busy}>
+          <Button type="submit" icon="send" busy={busy} disabled={(!draft.trim() && !attachment) || busy}>
             Send
           </Button>
         </div>
       </form>
+
+      <ImageLightbox image={lightbox} onClose={closeLightbox} />
 
       <Modal
         open={assignOpen}
@@ -530,7 +695,7 @@ function ThreadPane({ conversationId, agents, currentUserId, autoRefresh, onChan
   );
 }
 
-function MessageBubble({ message, conversation }) {
+function MessageBubble({ message, conversation, onOpenImage }) {
   const outbound = message.direction === 'OUTBOUND';
   const status = MESSAGE_STATUS[message.status];
   const sender = outbound ? SENDER_BADGE[message.author] : null;
@@ -551,7 +716,12 @@ function MessageBubble({ message, conversation }) {
             </StatusBadge>
           )}
         </div>
-        <p className="whitespace-pre-wrap break-words text-body-md">{message.body}</p>
+        {message.media && (
+          <div className={message.body ? 'mb-1.5' : ''}>
+            <MessageAttachment message={message} onOpenImage={onOpenImage} />
+          </div>
+        )}
+        {message.body && <p className="whitespace-pre-wrap break-words text-body-md">{message.body}</p>}
         <div className="mt-1.5 flex items-center justify-end gap-2">
           {outbound && status && <StatusBadge variant={status.variant}>{status.label}</StatusBadge>}
           <time className="text-label-md opacity-70" dateTime={message.createdAt}>

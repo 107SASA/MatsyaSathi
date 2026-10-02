@@ -3,6 +3,13 @@ import { z } from 'zod';
 
 dotenv.config();
 
+// Used when WHATSAPP_AI_MODEL / WHATSAPP_AI_BASE_URL are blank. Empty = must be set.
+export const AI_PROVIDER_DEFAULTS = Object.freeze({
+  groq: { model: 'openai/gpt-oss-120b', baseUrl: 'https://api.groq.com/openai/v1' },
+  anthropic: { model: 'claude-opus-5', baseUrl: '' },
+  openai_compatible: { model: '', baseUrl: '' },
+});
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -47,9 +54,15 @@ const envSchema = z.object({
   WHATSAPP_TEMPLATE_LANGUAGE: z.string().trim().min(2).default('en'),
 
   // "off":  inbound messages wait in the admin inbox (no AI).
-  // "live": the Claude agent answers BOT conversations. Needs ANTHROPIC_API_KEY.
+  // "live": the AI agent answers BOT conversations. Needs WHATSAPP_AI_API_KEY.
   WHATSAPP_AI_MODE: z.enum(['off', 'live']).default('off'),
-  ANTHROPIC_API_KEY: z.string().trim().optional().default(''),
+  // Model vendor. "openai_compatible" covers any /chat/completions API
+  // (OpenAI, OpenRouter, Gemini, Together, Ollama...) via WHATSAPP_AI_BASE_URL.
+  WHATSAPP_AI_PROVIDER: z.enum(['groq', 'anthropic', 'openai_compatible']).default('groq'),
+  WHATSAPP_AI_API_KEY: z.string().trim().optional().default(''),
+  // Blank -> the provider's default (see AI_PROVIDER_DEFAULTS).
+  WHATSAPP_AI_MODEL: z.string().trim().optional().default(''),
+  WHATSAPP_AI_BASE_URL: z.union([z.literal(''), z.string().trim().url()]).optional().default(''),
   // Alert admins when a handoff has had no agent reply for this long.
   WHATSAPP_HANDOFF_SLA_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
 
@@ -112,12 +125,25 @@ const envSchema = z.object({
       }
     }
 
-    if (env.WHATSAPP_AI_MODE === 'live' && !env.ANTHROPIC_API_KEY) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['ANTHROPIC_API_KEY'],
-        message: 'ANTHROPIC_API_KEY is required when WHATSAPP_AI_MODE=live.',
-      });
+    if (env.WHATSAPP_AI_MODE === 'live') {
+      const defaults = AI_PROVIDER_DEFAULTS[env.WHATSAPP_AI_PROVIDER];
+      const required = [
+        ['WHATSAPP_AI_API_KEY', env.WHATSAPP_AI_API_KEY],
+        ['WHATSAPP_AI_MODEL', env.WHATSAPP_AI_MODEL || defaults.model],
+      ];
+      // The Anthropic SDK knows its own endpoint.
+      if (env.WHATSAPP_AI_PROVIDER !== 'anthropic') {
+        required.push(['WHATSAPP_AI_BASE_URL', env.WHATSAPP_AI_BASE_URL || defaults.baseUrl]);
+      }
+      for (const [key, value] of required) {
+        if (!value) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [key],
+            message: `${key} is required when WHATSAPP_AI_MODE=live and WHATSAPP_AI_PROVIDER=${env.WHATSAPP_AI_PROVIDER}.`,
+          });
+        }
+      }
     }
 
     const upstashUrl = env.UPSTASH_REDIS_REST_URL;
@@ -231,7 +257,12 @@ export const config = Object.freeze({
       language: env.WHATSAPP_TEMPLATE_LANGUAGE,
     }),
     aiMode: env.WHATSAPP_AI_MODE,
-    anthropicApiKey: env.ANTHROPIC_API_KEY,
+    ai: Object.freeze({
+      provider: env.WHATSAPP_AI_PROVIDER,
+      apiKey: env.WHATSAPP_AI_API_KEY,
+      model: env.WHATSAPP_AI_MODEL || AI_PROVIDER_DEFAULTS[env.WHATSAPP_AI_PROVIDER].model,
+      baseUrl: (env.WHATSAPP_AI_BASE_URL || AI_PROVIDER_DEFAULTS[env.WHATSAPP_AI_PROVIDER].baseUrl).replace(/\/+$/, ''),
+    }),
     handoffSlaMs: env.WHATSAPP_HANDOFF_SLA_MINUTES * 60 * 1000,
   }),
   allowedOrigins: Object.freeze(
