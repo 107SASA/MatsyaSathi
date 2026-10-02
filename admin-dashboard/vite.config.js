@@ -20,6 +20,8 @@ const securityHeaders = {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https:",
+    // WhatsApp inbox plays farmer videos / voice notes from blob: URLs.
+    "media-src 'self' blob:",
     "connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* https:",
   ].join('; '),
 };
