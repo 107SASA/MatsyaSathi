@@ -1,0 +1,67 @@
+{
+  "about": {
+    "title": "About us | Aqua Doctor Solutions",
+    "description": "Aqua Doctor Solutions was founded in Kolkata on 14th July 2019 by Dr. Debtanu Barman, the \"Aqua Doctor\", to provide end-to-end aquaculture support across East and North-East India.",
+    "page": "about"
+  },
+  "achievements": {
+    "title": "Achievements and recognition | Aqua Doctor Solutions",
+    "description": "Awards and recognition received by Dr. Debtanu Barman and Aqua Doctor Solutions since 2019, including the National Atal Award 2024, MSME Honours 2024 and India Icon Awards 2021.",
+    "page": "achievements"
+  },
+  "careers": {
+    "title": "Career opportunities | Aqua Doctor Solutions",
+    "description": "Careers at Aqua Doctor Solutions in aquaculture, fisheries, technical support, sales and marketing, insurance, field operations and business development. Submit your CV.",
+    "page": "careers"
+  },
+  "delete-account": {
+    "title": "Delete your Matsya Sathi account | Aqua Doctor Solutions",
+    "description": "How to delete your Matsya Sathi app account and personal data. Matsya Sathi is an app by Aqua Doctor Solutions, Kolkata.",
+    "page": "legal"
+  },
+  "impact": {
+    "title": "Impact and projects | Aqua Doctor Solutions",
+    "description": "Our interventions in rural livelihoods, access to finance, institution building, training and community health, the Adopt the Village programme in East Midnapore, and projects and engagements.",
+    "page": "impact"
+  },
+  "index": {
+    "title": "Aqua Doctor Solutions | Matsya Sathi: From Pond to Profit",
+    "description": "Aqua Doctor Solutions, Kolkata (est. 2019): quality aquaculture inputs, Doctor-on-Call fish health support, consultancy, fisheries insurance, DPR preparation and training across East and North-East India.",
+    "page": "home"
+  },
+  "join": {
+    "title": "Join with us | Aqua Doctor Solutions",
+    "description": "Become a customer, register as a farmer, become a dealer or distributor, partner with us, or send a service or product enquiry to Aqua Doctor Solutions, Kolkata.",
+    "page": "join"
+  },
+  "matsya-sathi": {
+    "title": "Matsya Sathi app | A product of Aqua Doctor Solutions",
+    "description": "Matsya Sathi, India's first integrated aquaculture companion app, is developed and run by Aqua Doctor Solutions, Kolkata: e-learning, quality inputs, doctor consultation and market linkage for fish farmers.",
+    "page": "app"
+  },
+  "media": {
+    "title": "Media | Aqua Doctor Solutions",
+    "description": "Photos, videos and the company brochure of Aqua Doctor Solutions: field and farm visits, training programmes, events and exhibitions, awards and projects.",
+    "page": "media"
+  },
+  "privacy-policy": {
+    "title": "Privacy Policy | Aqua Doctor Solutions and the Matsya Sathi app",
+    "description": "How Aqua Doctor Solutions collects, uses, shares and protects personal information on this website, in the Matsya Sathi app and through Doctor-on-Call, and how to delete your data.",
+    "page": "legal"
+  },
+  "products": {
+    "title": "Our products | Aqua Doctor Solutions",
+    "description": "Fish seed, fish feed, medicines and hormones, water testing kits, aerators and equipment, and Biofloc and pond management products from Aqua Doctor Solutions, Kolkata.",
+    "page": "products"
+  },
+  "services": {
+    "title": "Our services | Aqua Doctor Solutions",
+    "description": "Doctor-on-Call technical support, climate resilient and hi-tech aquaculture, expert consultancy, fisheries insurance, DPR preparation, aqua learning and training, and internships.",
+    "page": "services"
+  },
+  "terms": {
+    "title": "Terms of Use | Aqua Doctor Solutions and the Matsya Sathi app",
+    "description": "The terms for using the Aqua Doctor Solutions website, the Matsya Sathi app, Doctor-on-Call advice and product orders.",
+    "page": "legal"
+  }
+}

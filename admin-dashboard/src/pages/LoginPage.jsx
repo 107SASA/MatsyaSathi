@@ -59,7 +59,7 @@ export default function LoginPage() {
       <main className="z-10 w-full max-w-[420px]">
         <div className="mb-xl flex flex-col items-center text-center">
           <img
-            src="/logo.png"
+            src={`${import.meta.env.BASE_URL}logo.png`}
             alt="Matsya Sathi"
             className="mb-4 h-16 w-16 rounded-xl bg-white object-contain p-1 shadow-sm"
           />

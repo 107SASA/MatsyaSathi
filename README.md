@@ -8,7 +8,8 @@ Three surfaces, one API, one database:
 | Path | What it is | Runs on |
 | --- | --- | --- |
 | [`backend/`](backend/) | REST API — Node.js 20 + Express + Prisma + PostgreSQL | `http://localhost:4000` |
-| [`admin-dashboard/`](admin-dashboard/) | Back-office web console — Vite + React | `http://localhost:3000` |
+| [`admin-dashboard/`](admin-dashboard/) | Back-office web console — Vite + React | `http://localhost:3000/admin/` |
+| [`website/`](website/) | Public site for matsyasathi.ai — Next.js; also serves the admin build at `/admin` | `http://localhost:3001` |
 | [`farmer-app/`](farmer-app/) | Farmer mobile app — Expo / React Native | Expo Go / emulator |
 | [`docs/`](docs/) | [Architecture](docs/ARCHITECTURE.md) · [Security controls](docs/SECURITY.md) · SOW · design references |
 
@@ -71,10 +72,10 @@ Smoke test: `curl -s localhost:4000/health` → `{"status":"ok",...}`.
 cd admin-dashboard
 cp .env.example .env          # VITE_API_URL=http://localhost:4000
 npm install
-npm run dev                   # → http://localhost:3000
+npm run dev                   # → http://localhost:3000/admin/
 ```
 
-Open <http://localhost:3000>, log in with a seeded admin (see §4).
+Open <http://localhost:3000/admin/>, log in with a seeded admin (see §4).
 
 ### Terminal 4 — farmer app
 
@@ -210,7 +211,7 @@ npm run security:scan      # from the repo root
 
 ### 5.2 Admin dashboard (browser)
 
-1. **Auth guard** — visit <http://localhost:3000/doctors> logged out → you land on `/login`.
+1. **Auth guard** — visit <http://localhost:3000/admin/doctors> logged out → you land on `/admin/login`.
 2. **Login** as `admin@matsyasathi.test` → **Overview** with the full sidebar (metric tiles + trend chart).
 3. **Lists** — open each section; tables load, pagination + the filter bar re-query.
 4. **Create / validate** — *Doctors → Add New Doctor* → submit empty (inline errors match the backend) → submit a duplicate `registrationNumber` (409 shows inline) → a valid submit closes the modal and the row appears.

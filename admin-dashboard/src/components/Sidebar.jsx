@@ -13,7 +13,7 @@ export default function Sidebar() {
     <aside className="fixed left-0 top-0 z-40 flex h-full w-sidebar-width flex-col border-r border-outline-variant bg-surface-container-lowest py-lg shadow-sm">
       <div className="mb-lg flex items-center gap-3 px-lg">
         <img
-          src="/logo.png"
+          src={`${import.meta.env.BASE_URL}logo.png`}
           alt=""
           className="h-10 w-10 rounded-lg bg-white object-contain p-0.5"
         />

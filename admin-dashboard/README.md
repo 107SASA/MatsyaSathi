@@ -29,7 +29,7 @@ npm run dev                 # http://localhost:4000
 # 2. Admin dashboard — from matsya-sathi/admin-dashboard
 cp .env.example .env        # VITE_API_URL=http://localhost:4000
 npm install
-npm run dev                 # http://localhost:3000
+npm run dev                 # http://localhost:3000/admin/
 ```
 
 ## Test credentials (local dev only — from `backend/prisma/seed.js`)
@@ -62,7 +62,7 @@ field string onto inline errors.
 
 ## Manual test walkthrough
 
-1. **Unauthenticated guard** — visit `http://localhost:3000/doctors`; you land on `/login`.
+1. **Unauthenticated guard** — visit `http://localhost:3000/admin/doctors`; you land on `/admin/login`.
 2. **Login** as `admin@matsyasathi.test`; you land on **Overview** with the full sidebar.
 3. **Lists** — open each section: the table / grid loads, pagination and the filter bar re-query.
 4. **Create / validate** — Doctors → *Add New Doctor* → submit empty: inline errors match the

@@ -42,3 +42,6 @@ Thumbs.db
 # --- Logs ---
 logs/
 *.log
+
+# --- Website design source (local only; website/ holds the imported copy) ---
+Website-design/

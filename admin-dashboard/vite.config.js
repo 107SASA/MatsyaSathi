@@ -28,7 +28,12 @@ const securityHeaders = {
 
 // Dev server runs on :3000 to match the backend CORS allow-list
 // (ALLOWED_ORIGINS in backend/.env). Change both together if you move it.
+//
+// The dashboard is served at matsyasathi.ai/admin (by the website's Next.js app,
+// see website/scripts/sync-admin.mjs), so every URL is under /admin/ — in dev
+// too: open http://localhost:3000/admin/
 export default defineConfig({
+  base: '/admin/',
   plugins: [react()],
   server: {
     port: 3000,
