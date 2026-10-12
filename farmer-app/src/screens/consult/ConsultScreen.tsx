@@ -115,6 +115,7 @@ export function ConsultScreen({ navigation }: Props) {
       <Text className="font-body text-base text-white/80">
         {t("consultIntro")}
       </Text>
+      <Text className="mt-xs font-body text-xs text-white/60">{t("consultDisclaimer")}</Text>
       <View className="mt-sm" style={{ marginHorizontal: -16 }}>
         <ChipRow chips={chips} selected={category} onSelect={setCategory} />
       </View>

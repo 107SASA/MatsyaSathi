@@ -83,4 +83,10 @@ export const as: Record<TranslationKey, string> = {
   viewPrescription: "প্ৰেছক্ৰিপচন চাওক",
   noNotifications: "এতিয়ালৈকে কোনো জাননী নাই",
   noNotificationsBody: "মৎস্য সাথীৰ সতৰ্কবাণী আৰু পৰামৰ্শ ইয়াত দেখা যাব।",
+  deleteAccount: "একাউণ্ট মচক",
+  deleteAccountTitle: "আপোনাৰ একাউণ্ট মচিব নেকি?",
+  deleteAccountBody: "ইয়াৰ ফলত আপোনাৰ প্ৰফাইল, পুখুৰীৰ তথ্য আৰু পৰামৰ্শৰ ইতিহাস স্থায়ীভাৱে মচ খাব। ইয়াক ঘূৰাই অনা নাযাব।",
+  deleteAccountConfirm: "মচক",
+  deleteAccountFailed: "একাউণ্ট মচিব পৰা নগ'ল। সংযোগ পৰীক্ষা কৰি পুনৰ চেষ্টা কৰক।",
+  consultDisclaimer: "ইয়াত দিয়া পৰামৰ্শ কেৱল দিহা-পৰামৰ্শ, যোগ্য বিশেষজ্ঞৰ সৰেজমিন পৰিদৰ্শনৰ বিকল্প নহয়।",
 };

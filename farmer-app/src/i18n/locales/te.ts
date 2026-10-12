@@ -83,4 +83,10 @@ export const te: Record<TranslationKey, string> = {
   viewPrescription: "ప్రిస్క్రిప్షన్ చూడండి",
   noNotifications: "ఇంకా నోటిఫికేషన్లు లేవు",
   noNotificationsBody: "మత్స్య సాథీ హెచ్చరికలు, సలహాలు ఇక్కడ కనిపిస్తాయి.",
+  deleteAccount: "ఖాతాను తొలగించండి",
+  deleteAccountTitle: "మీ ఖాతాను తొలగించాలా?",
+  deleteAccountBody: "ఇది మీ ప్రొఫైల్, చెరువు వివరాలు, సంప్రదింపుల చరిత్రను శాశ్వతంగా తొలగిస్తుంది. దీన్ని తిరిగి పొందలేరు.",
+  deleteAccountConfirm: "తొలగించు",
+  deleteAccountFailed: "ఖాతాను తొలగించలేకపోయాం. మీ కనెక్షన్ చూసి మళ్ళీ ప్రయత్నించండి.",
+  consultDisclaimer: "ఇక్కడి సలహా మార్గదర్శకం మాత్రమే, అర్హత ఉన్న నిపుణుడి ప్రత్యక్ష పరిశీలనకు ప్రత్యామ్నాయం కాదు.",
 };

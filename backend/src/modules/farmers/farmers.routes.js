@@ -35,6 +35,9 @@ router.patch(
   controller.updateMe,
 );
 
+// Google Play requires an in-app way to delete the account.
+router.delete('/me', authGuard, requireRole(ROLES.FARMER), controller.deleteMe);
+
 router.patch(
   '/me/push-token',
   authGuard,

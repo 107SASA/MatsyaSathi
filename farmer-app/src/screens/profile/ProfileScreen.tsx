@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Screen } from "../../components/Screen";
@@ -16,6 +16,7 @@ import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
 import { languageLabel, useLanguageStore, useT } from "../../i18n";
 import { LanguagePicker } from "../../components/LanguagePicker";
 import { clearPushToken } from "../../lib/push";
+import { deleteMyAccount } from "../../api/farmers";
 import type { ProfileStackParamList } from "../../navigation/types";
 
 type Props = NativeStackScreenProps<ProfileStackParamList, "Profile">;
@@ -25,6 +26,7 @@ export function ProfileScreen({ navigation }: Props) {
   const signOut = useAuthStore((s) => s.signOut);
   const language = useLanguageStore((s) => s.language);
   const [languageOpen, setLanguageOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const t = useT();
   const bottomInset = useTabBarContentInset();
   const [savedCount, setSavedCount] = useState(0);
@@ -49,6 +51,25 @@ export function ProfileScreen({ navigation }: Props) {
           void clearPushToken().finally(signOut);
         },
       },
+    ]);
+
+  // Google Play requires an in-app way to delete the account. Sign out only
+  // after the server confirms, so a failed request leaves the farmer signed in.
+  const deleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await deleteMyAccount();
+      signOut();
+    } catch {
+      setDeleting(false);
+      Alert.alert(t("deleteAccountTitle"), t("deleteAccountFailed"));
+    }
+  };
+
+  const confirmDeleteAccount = () =>
+    Alert.alert(t("deleteAccountTitle"), t("deleteAccountBody"), [
+      { text: t("cancel"), style: "cancel" },
+      { text: t("deleteAccountConfirm"), style: "destructive", onPress: () => void deleteAccount() },
     ]);
 
   if (!profile) return null;
@@ -140,6 +161,21 @@ export function ProfileScreen({ navigation }: Props) {
           variant="outline"
           onPress={confirmLogout}
         />
+        <Pressable
+          onPress={confirmDeleteAccount}
+          disabled={deleting}
+          hitSlop={8}
+          className="mt-md flex-row items-center justify-center gap-xs self-center rounded-full px-md py-sm active:bg-white/10"
+        >
+          {deleting ? (
+            <ActivityIndicator size="small" color="#ffb4ab" />
+          ) : (
+            <Icon name="delete-outline" size={18} color="#ffb4ab" />
+          )}
+          <Text className="font-label text-sm" style={{ color: "#ffb4ab" }}>
+            {t("deleteAccount")}
+          </Text>
+        </Pressable>
       </View>
 
       <LanguagePicker visible={languageOpen} onClose={() => setLanguageOpen(false)} />

@@ -83,4 +83,10 @@ export const mr: Record<TranslationKey, string> = {
   viewPrescription: "प्रिस्क्रिप्शन पहा",
   noNotifications: "अजून कोणतीही सूचना नाही",
   noNotificationsBody: "मत्स्य साथीच्या सूचना आणि सल्ले इथे दिसतील.",
+  deleteAccount: "खाते हटवा",
+  deleteAccountTitle: "तुमचे खाते हटवायचे?",
+  deleteAccountBody: "यामुळे तुमचे प्रोफाइल, तळ्याची माहिती आणि सल्ल्याचा इतिहास कायमचा हटवला जाईल. हे परत आणता येणार नाही.",
+  deleteAccountConfirm: "हटवा",
+  deleteAccountFailed: "खाते हटवता आले नाही. तुमचे कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.",
+  consultDisclaimer: "येथील सल्ला फक्त मार्गदर्शनासाठी आहे, तो पात्र तज्ज्ञांच्या प्रत्यक्ष भेटीला पर्याय नाही.",
 };

@@ -83,4 +83,10 @@ export const pa: Record<TranslationKey, string> = {
   viewPrescription: "ਪਰਚੀ ਵੇਖੋ",
   noNotifications: "ਅਜੇ ਕੋਈ ਸੂਚਨਾ ਨਹੀਂ",
   noNotificationsBody: "ਮਤਸਯ ਸਾਥੀ ਦੀਆਂ ਚੇਤਾਵਨੀਆਂ ਅਤੇ ਸਲਾਹਾਂ ਇੱਥੇ ਦਿਖਾਈ ਦੇਣਗੀਆਂ।",
+  deleteAccount: "ਖਾਤਾ ਮਿਟਾਓ",
+  deleteAccountTitle: "ਕੀ ਤੁਸੀਂ ਆਪਣਾ ਖਾਤਾ ਮਿਟਾਉਣਾ ਚਾਹੁੰਦੇ ਹੋ?",
+  deleteAccountBody: "ਇਸ ਨਾਲ ਤੁਹਾਡੀ ਪ੍ਰੋਫਾਈਲ, ਤਲਾਅ ਦੀ ਜਾਣਕਾਰੀ ਅਤੇ ਸਲਾਹ ਦਾ ਇਤਿਹਾਸ ਪੱਕੇ ਤੌਰ 'ਤੇ ਮਿਟ ਜਾਵੇਗਾ। ਇਹ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕਦਾ।",
+  deleteAccountConfirm: "ਮਿਟਾਓ",
+  deleteAccountFailed: "ਖਾਤਾ ਨਹੀਂ ਮਿਟਾਇਆ ਜਾ ਸਕਿਆ। ਆਪਣਾ ਕਨੈਕਸ਼ਨ ਜਾਂਚੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  consultDisclaimer: "ਇੱਥੇ ਦਿੱਤੀ ਸਲਾਹ ਸਿਰਫ਼ ਮਾਰਗਦਰਸ਼ਨ ਹੈ, ਇਹ ਯੋਗ ਮਾਹਰ ਦੀ ਮੌਕੇ 'ਤੇ ਜਾਂਚ ਦਾ ਬਦਲ ਨਹੀਂ ਹੈ।",
 };

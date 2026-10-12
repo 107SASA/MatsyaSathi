@@ -83,4 +83,10 @@ export const ta: Record<TranslationKey, string> = {
   viewPrescription: "மருந்துச் சீட்டைக் காண்க",
   noNotifications: "இன்னும் அறிவிப்புகள் இல்லை",
   noNotificationsBody: "மத்ஸ்ய சாத்தியின் எச்சரிக்கைகள், ஆலோசனைகள் இங்கே தோன்றும்.",
+  deleteAccount: "கணக்கை நீக்கு",
+  deleteAccountTitle: "உங்கள் கணக்கை நீக்கவா?",
+  deleteAccountBody: "இது உங்கள் சுயவிவரம், குள விவரங்கள், ஆலோசனை வரலாற்றை நிரந்தரமாக நீக்கும். இதை மீட்க முடியாது.",
+  deleteAccountConfirm: "நீக்கு",
+  deleteAccountFailed: "கணக்கை நீக்க முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.",
+  consultDisclaimer: "இங்குள்ள ஆலோசனை வழிகாட்டுதல் மட்டுமே; தகுதியான நிபுணரின் நேரடி ஆய்வுக்கு மாற்று அல்ல.",
 };

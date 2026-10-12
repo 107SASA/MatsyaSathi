@@ -1,6 +1,7 @@
 import { asyncHandler } from '../../lib/asyncHandler.js';
 import { auditFromReq } from '../../lib/auditLog.js';
 import * as farmers from './farmers.service.js';
+import { deleteOwnAccount } from './accountDeletion.js';
 
 // --- Farmer self-service (acting user always comes from req.user) ----------
 export const getMe = asyncHandler(async (req, res) => {
@@ -17,6 +18,12 @@ export const updateMe = asyncHandler(async (req, res) => {
   const row = await farmers.updateOwnProfile(req.user, req.body);
   await auditFromReq(req, { action: 'UPDATE', entityType: 'Farmer', entityId: row.id });
   res.json(row);
+});
+
+export const deleteMe = asyncHandler(async (req, res) => {
+  const { farmerId } = await deleteOwnAccount(req.user);
+  await auditFromReq(req, { action: 'DELETE', entityType: 'Farmer', entityId: farmerId, summary: 'self-service account deletion' });
+  res.status(204).end();
 });
 
 export const setPushToken = asyncHandler(async (req, res) => {

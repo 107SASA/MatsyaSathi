@@ -83,4 +83,10 @@ export const or: Record<TranslationKey, string> = {
   viewPrescription: "ପ୍ରେସକ୍ରିପସନ୍ ଦେଖନ୍ତୁ",
   noNotifications: "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ବିଜ୍ଞପ୍ତି ନାହିଁ",
   noNotificationsBody: "ମତ୍ସ୍ୟ ସାଥୀର ସତର୍କତା ଓ ପରାମର୍ଶ ଏଠାରେ ଦେଖାଯିବ।",
+  deleteAccount: "ଆକାଉଣ୍ଟ ଡିଲିଟ୍ କରନ୍ତୁ",
+  deleteAccountTitle: "ଆପଣଙ୍କ ଆକାଉଣ୍ଟ ଡିଲିଟ୍ କରିବେ?",
+  deleteAccountBody: "ଏହା ଆପଣଙ୍କ ପ୍ରୋଫାଇଲ୍, ପୋଖରୀ ବିବରଣୀ ଓ ପରାମର୍ଶ ଇତିହାସକୁ ସ୍ଥାୟୀ ଭାବେ ଡିଲିଟ୍ କରିବ। ଏହାକୁ ଫେରାଇ ହେବ ନାହିଁ।",
+  deleteAccountConfirm: "ଡିଲିଟ୍",
+  deleteAccountFailed: "ଆକାଉଣ୍ଟ ଡିଲିଟ୍ ହୋଇପାରିଲା ନାହିଁ। ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
+  consultDisclaimer: "ଏଠାରେ ଦିଆଯାଇଥିବା ପରାମର୍ଶ କେବଳ ମାର୍ଗଦର୍ଶନ, ଯୋଗ୍ୟ ବିଶେଷଜ୍ଞଙ୍କ ସ୍ଥଳ ପରିଦର୍ଶନର ବିକଳ୍ପ ନୁହେଁ।",
 };

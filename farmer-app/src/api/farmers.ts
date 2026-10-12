@@ -35,3 +35,11 @@ export function savePushToken(pushToken: string | null) {
     body: { pushToken },
   });
 }
+
+/**
+ * Permanently delete this farmer's account and linked data (Google Play
+ * requires an in-app path). The caller signs out afterwards.
+ */
+export function deleteMyAccount() {
+  return apiFetch<void>("/farmers/me", { method: "DELETE" });
+}

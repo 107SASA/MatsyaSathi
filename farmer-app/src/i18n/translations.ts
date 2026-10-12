@@ -91,6 +91,12 @@ const en = {
   viewPrescription: "View prescription",
   noNotifications: "No notifications yet",
   noNotificationsBody: "Alerts and advisories from Matsya Sathi will show up here.",
+  deleteAccount: "Delete Account",
+  deleteAccountTitle: "Delete your account?",
+  deleteAccountBody: "This permanently deletes your profile, farm details and consultation history. It cannot be undone.",
+  deleteAccountConfirm: "Delete",
+  deleteAccountFailed: "Could not delete your account. Check your connection and try again.",
+  consultDisclaimer: "Advice here is guidance only and does not replace an on-site visit by a qualified expert.",
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -177,6 +183,12 @@ const hi: Record<TranslationKey, string> = {
   viewPrescription: "प्रिस्क्रिप्शन देखें",
   noNotifications: "अभी कोई सूचना नहीं",
   noNotificationsBody: "मत्स्य साथी की सूचनाएँ और सलाह यहाँ दिखेंगी।",
+  deleteAccount: "खाता हटाएँ",
+  deleteAccountTitle: "अपना खाता हटाएँ?",
+  deleteAccountBody: "इससे आपकी प्रोफ़ाइल, खेत की जानकारी और परामर्श इतिहास हमेशा के लिए हट जाएगा। इसे वापस नहीं लाया जा सकता।",
+  deleteAccountConfirm: "हटाएँ",
+  deleteAccountFailed: "खाता नहीं हटाया जा सका। अपना इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।",
+  consultDisclaimer: "यहाँ दी गई सलाह केवल मार्गदर्शन है, यह किसी योग्य विशेषज्ञ के मौके पर निरीक्षण का विकल्प नहीं है।",
 };
 
 const bn: Record<TranslationKey, string> = {
@@ -261,6 +273,12 @@ const bn: Record<TranslationKey, string> = {
   viewPrescription: "প্রেসক্রিপশন দেখুন",
   noNotifications: "এখনও কোনো বিজ্ঞপ্তি নেই",
   noNotificationsBody: "মৎস্য সাথীর সতর্কতা ও পরামর্শ এখানে দেখা যাবে।",
+  deleteAccount: "অ্যাকাউন্ট মুছুন",
+  deleteAccountTitle: "আপনার অ্যাকাউন্ট মুছবেন?",
+  deleteAccountBody: "এতে আপনার প্রোফাইল, খামারের তথ্য ও পরামর্শের ইতিহাস স্থায়ীভাবে মুছে যাবে। এটি ফেরানো যাবে না।",
+  deleteAccountConfirm: "মুছুন",
+  deleteAccountFailed: "অ্যাকাউন্ট মোছা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
+  consultDisclaimer: "এখানের পরামর্শ শুধু নির্দেশনা, যোগ্য বিশেষজ্ঞের সরেজমিন পরিদর্শনের বিকল্প নয়।",
 };
 
 export const translations = { en, hi, bn, te, mr, ta, gu, kn, ml, or, pa, as, ur };

@@ -1,4 +1,4 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 import { config } from '../config/env.js';
 
@@ -72,4 +72,18 @@ export async function getObjectBuffer(objectKey) {
   return Buffer.from(await body.transformToByteArray());
 }
 
-export default { uploadObject, uploadPrivateObject, getObjectStream, getObjectBuffer };
+/**
+ * Delete an object previously returned by `uploadObject`, given its public URL.
+ * URLs outside our bucket (e.g. an external photo link) are ignored.
+ * @returns {Promise<boolean>} whether a delete was sent
+ */
+export async function deletePublicObjectByUrl(url) {
+  const prefix = publicUrlFor('');
+  if (typeof url !== 'string' || !url.startsWith(prefix)) return false;
+  const objectKey = decodeURIComponent(url.slice(prefix.length).split('?')[0]);
+  if (!objectKey) return false;
+  await client.send(new DeleteObjectCommand({ Bucket: config.s3.bucket, Key: objectKey }));
+  return true;
+}
+
+export default { uploadObject, uploadPrivateObject, getObjectStream, getObjectBuffer, deletePublicObjectByUrl };

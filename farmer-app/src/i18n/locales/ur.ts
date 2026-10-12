@@ -83,4 +83,10 @@ export const ur: Record<TranslationKey, string> = {
   viewPrescription: "نسخہ دیکھیں",
   noNotifications: "ابھی کوئی اطلاع نہیں",
   noNotificationsBody: "متسیہ ساتھی کے انتباہات اور مشورے یہاں نظر آئیں گے۔",
+  deleteAccount: "اکاؤنٹ حذف کریں",
+  deleteAccountTitle: "کیا آپ اپنا اکاؤنٹ حذف کرنا چاہتے ہیں؟",
+  deleteAccountBody: "اس سے آپ کا پروفائل، تالاب کی تفصیلات اور مشوروں کی تاریخ مستقل طور پر حذف ہو جائے گی۔ اسے واپس نہیں لایا جا سکتا۔",
+  deleteAccountConfirm: "حذف کریں",
+  deleteAccountFailed: "اکاؤنٹ حذف نہیں ہو سکا۔ اپنا کنکشن چیک کر کے دوبارہ کوشش کریں۔",
+  consultDisclaimer: "یہاں دیا گیا مشورہ صرف رہنمائی ہے، یہ کسی ماہر کے موقع پر معائنے کا متبادل نہیں۔",
 };

@@ -83,4 +83,10 @@ export const kn: Record<TranslationKey, string> = {
   viewPrescription: "ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್ ನೋಡಿ",
   noNotifications: "ಇನ್ನೂ ಯಾವುದೇ ಅಧಿಸೂಚನೆಗಳಿಲ್ಲ",
   noNotificationsBody: "ಮತ್ಸ್ಯ ಸಾಥಿಯ ಎಚ್ಚರಿಕೆಗಳು ಮತ್ತು ಸಲಹೆಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+  deleteAccount: "ಖಾತೆ ಅಳಿಸಿ",
+  deleteAccountTitle: "ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಅಳಿಸಬೇಕೆ?",
+  deleteAccountBody: "ಇದು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್, ಕೊಳದ ವಿವರಗಳು ಮತ್ತು ಸಲಹೆಗಳ ಇತಿಹಾಸವನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುತ್ತದೆ. ಇದನ್ನು ಮರಳಿ ಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+  deleteAccountConfirm: "ಅಳಿಸಿ",
+  deleteAccountFailed: "ಖಾತೆ ಅಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  consultDisclaimer: "ಇಲ್ಲಿನ ಸಲಹೆ ಮಾರ್ಗದರ್ಶನ ಮಾತ್ರ; ಅರ್ಹ ತಜ್ಞರ ಸ್ಥಳ ಪರಿಶೀಲನೆಗೆ ಪರ್ಯಾಯವಲ್ಲ.",
 };

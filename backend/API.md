@@ -17,6 +17,7 @@ list responses are `{ items, page, pageSize, total, totalPages }`. `requireAdmin
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |
 | GET/POST/PATCH | `/farmers/me` | FARMER | self-service profile |
+| DELETE | `/farmers/me` | FARMER | in-app account deletion (Play policy): removes the profile + cascaded activity, WhatsApp threads, broadcast records, pre-registered roster row, OTP codes and photo. 204 |
 | GET | `/farmers` | admin | `q, state, district, blocked, page, pageSize` |
 | GET | `/farmers/:id` | admin | includes `_count.enquiries` |
 | PATCH | `/farmers/:id/block` | admin | `{ blocked: boolean }` |

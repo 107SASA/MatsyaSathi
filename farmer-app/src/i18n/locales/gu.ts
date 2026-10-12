@@ -83,4 +83,10 @@ export const gu: Record<TranslationKey, string> = {
   viewPrescription: "પ્રિસ્ક્રિપ્શન જુઓ",
   noNotifications: "હજુ કોઈ સૂચના નથી",
   noNotificationsBody: "મત્સ્ય સાથીની ચેતવણીઓ અને સલાહ અહીં દેખાશે.",
+  deleteAccount: "ખાતું કાઢી નાખો",
+  deleteAccountTitle: "તમારું ખાતું કાઢી નાખવું છે?",
+  deleteAccountBody: "આનાથી તમારી પ્રોફાઇલ, તળાવની વિગતો અને સલાહનો ઇતિહાસ કાયમ માટે કાઢી નખાશે. તે પાછું મેળવી શકાશે નહીં.",
+  deleteAccountConfirm: "કાઢી નાખો",
+  deleteAccountFailed: "ખાતું કાઢી ન શકાયું. તમારું કનેક્શન તપાસીને ફરી પ્રયાસ કરો.",
+  consultDisclaimer: "અહીંની સલાહ માત્ર માર્ગદર્શન છે, લાયક નિષ્ણાતની સ્થળ મુલાકાતનો વિકલ્પ નથી.",
 };
