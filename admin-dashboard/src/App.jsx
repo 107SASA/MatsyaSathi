@@ -12,6 +12,7 @@ import EnquiriesPage from './pages/EnquiriesPage.jsx';
 import TutorialsPage from './pages/TutorialsPage.jsx';
 import InboxPage from './pages/InboxPage.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
+import BroadcastsPage from './pages/BroadcastsPage.jsx';
 import AlertsPage from './pages/AlertsPage.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
 import AdminManagementPage from './pages/AdminManagementPage.jsx';
@@ -69,6 +70,14 @@ export default function App() {
           element={
             <RequirePermission module="inbox">
               <InboxPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="broadcasts"
+          element={
+            <RequirePermission module="broadcasts">
+              <BroadcastsPage />
             </RequirePermission>
           }
         />

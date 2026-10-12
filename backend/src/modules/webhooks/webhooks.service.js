@@ -2,6 +2,8 @@ import { config } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
 import { prisma } from '../../db/prisma.js';
 import { enqueue } from '../../lib/jobQueue.js';
+import { MARKETING_OPT_OUT_CODE, describeWhatsAppError } from '../../lib/whatsappErrors.js';
+import { OPT_OUT_ACK, optOutIntent } from '../../lib/whatsappOptOut.js';
 import { JOB_TYPES } from './jobTypes.js';
 
 // Meta status callback -> our MessageStatus.
@@ -19,6 +21,16 @@ const ADVANCES_FROM = Object.freeze({
   READ: ['QUEUED', 'SENT', 'DELIVERED'],
   FAILED: ['QUEUED', 'SENT'],
 });
+
+// Same rule for broadcast recipients (SENDING = Graph call still in flight).
+const RECIPIENT_ADVANCES_FROM = Object.freeze({
+  SENT: ['SENDING'],
+  DELIVERED: ['SENDING', 'SENT'],
+  READ: ['SENDING', 'SENT', 'DELIVERED'],
+  FAILED: ['SENDING', 'SENT'],
+});
+
+const TEXT_TYPES = new Set(['text', 'button', 'interactive']);
 
 /**
  * Handle a verified WhatsApp Cloud API webhook payload. The caller must have
@@ -115,6 +127,7 @@ async function recordInbound(message) {
   if (!digits || !waMessageId) return;
 
   const waContactId = `+${digits}`;
+  const optOut = TEXT_TYPES.has(message.type) ? optOutIntent(bodyOf(message)) : null;
   const seconds = Number(message.timestamp);
   const at = Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000) : new Date();
 
@@ -204,6 +217,14 @@ async function recordInbound(message) {
     });
   }
 
+  // STOP / START: update the broadcast opt-out and confirm; no AI reply.
+  if (inbound && optOut) {
+    await applyOptOut(digits, inbound.conversationId, optOut).catch((err) => {
+      logger.warn('whatsapp.opt_out.failed', { conversationId: inbound.conversationId, err: err.message });
+    });
+    return;
+  }
+
   // Outside the ingest transaction and never throwing: the farmer's message is
   // already stored, and a failed enqueue only means no AI reply this time.
   if (inbound?.status === 'BOT' && config.whatsapp.aiMode === 'live') {
@@ -217,6 +238,35 @@ async function recordInbound(message) {
       });
     });
   }
+}
+
+/**
+ * Record a STOP / START reply on every farmer account with this number and
+ * send a confirmation (we are inside the 24h window: they just wrote to us).
+ */
+async function applyOptOut(digits, conversationId, intent) {
+  const at = new Date();
+  await prisma.$transaction(async (tx) => {
+    const data = { whatsappOptOutAt: intent === 'stop' ? at : null };
+    const where = { phone: { in: phoneCandidates(digits) } };
+    await tx.farmer.updateMany({ where, data });
+    // Imported roster contacts can be broadcast to as well.
+    await tx.farmerContact.updateMany({ where, data });
+    const ack = await tx.message.create({
+      data: {
+        conversationId,
+        direction: 'OUTBOUND',
+        author: 'SYSTEM',
+        body: OPT_OUT_ACK[intent],
+        status: 'QUEUED',
+        createdAt: at,
+      },
+      select: { id: true },
+    });
+    await tx.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: at } });
+    await enqueue(JOB_TYPES.SEND, { messageId: ack.id }, at, { client: tx });
+  });
+  logger.info('whatsapp.opt_out', { conversationId, intent });
 }
 
 // The app logs an Enquiry, then opens WhatsApp to the company number; the
@@ -241,18 +291,45 @@ async function applyStatus(status) {
   const waMessageId = status?.id ? String(status.id) : '';
   if (!next || !waMessageId) return;
 
-  const { count } = await prisma.message.updateMany({
+  const code = Number(status.errors?.[0]?.code) || null;
+  let { count } = await prisma.message.updateMany({
     where: { waMessageId, status: { in: ADVANCES_FROM[next] } },
     data: { status: next },
   });
 
+  // Not an inbox message: maybe a broadcast recipient.
+  if (!count) {
+    ({ count } = await prisma.whatsAppBroadcastRecipient.updateMany({
+      where: { waMessageId, status: { in: RECIPIENT_ADVANCES_FROM[next] } },
+      data: {
+        status: next,
+        ...(next === 'FAILED' ? { errorCode: code, error: describeWhatsAppError(code) } : {}),
+      },
+    }));
+    if (count && next === 'FAILED' && code === MARKETING_OPT_OUT_CODE) {
+      await optOutRecipientFarmer(waMessageId);
+    }
+  }
+
   if (next === 'FAILED') {
-    logger.warn('whatsapp.status.failed', {
-      waMessageId,
-      code: status.errors?.[0]?.code ?? null,
-    });
+    logger.warn('whatsapp.status.failed', { waMessageId, code });
   } else {
     logger.info('whatsapp.status', { waMessageId, status: next, updated: count });
+  }
+}
+
+/** Meta says the person stopped marketing messages: never include them again. */
+async function optOutRecipientFarmer(waMessageId) {
+  const recipient = await prisma.whatsAppBroadcastRecipient.findUnique({
+    where: { waMessageId },
+    select: { farmerId: true, contactId: true },
+  });
+  const data = { whatsappOptOutAt: new Date() };
+  if (recipient?.farmerId) {
+    await prisma.farmer.updateMany({ where: { id: recipient.farmerId, whatsappOptOutAt: null }, data });
+  }
+  if (recipient?.contactId) {
+    await prisma.farmerContact.updateMany({ where: { id: recipient.contactId, whatsappOptOutAt: null }, data });
   }
 }
 

@@ -9,6 +9,7 @@ import * as whatsappCloud from '../../lib/whatsappCloud.js';
 import { extensionForMime, INBOUND_MAX_BYTES } from '../../lib/whatsappMedia.js';
 import { handoffAfterAiFailure, runAiReply } from '../inbox/aiAgent.js';
 import { checkHandoffSla } from '../inbox/handoff.js';
+import { createBroadcastDispatchHandler } from '../broadcasts/broadcasts.jobs.js';
 import { JOB_TYPES } from './jobTypes.js';
 
 export { JOB_TYPES };
@@ -169,6 +170,10 @@ export function registerWhatsAppJobs() {
     // Too large, deleted on the phone, or Meta kept failing: show it as unavailable.
     onDead: ({ messageId }) => markMediaFailed(messageId),
   });
+
+  // Failures here are DB/template-lookup errors: the job retries with backoff
+  // and resumes from the first still-QUEUED recipient.
+  registerJobHandler(JOB_TYPES.BROADCAST_DISPATCH, createBroadcastDispatchHandler());
 }
 
 export default { JOB_TYPES, createSendHandler, createMediaFetchHandler, registerWhatsAppJobs };

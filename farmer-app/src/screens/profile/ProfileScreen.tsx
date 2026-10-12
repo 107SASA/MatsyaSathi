@@ -14,6 +14,7 @@ import { getCachedEnquiryTotal, listMyEnquiries } from "../../api/catalog";
 import { getSavedLessons } from "../../lib/learningProgress";
 import { useTabBarContentInset } from "../../navigation/tabBarMetrics";
 import { languageLabel, useLanguageStore, useT } from "../../i18n";
+import { LanguagePicker } from "../../components/LanguagePicker";
 import { clearPushToken } from "../../lib/push";
 import type { ProfileStackParamList } from "../../navigation/types";
 
@@ -23,7 +24,7 @@ export function ProfileScreen({ navigation }: Props) {
   const profile = useAuthStore((s) => s.profile);
   const signOut = useAuthStore((s) => s.signOut);
   const language = useLanguageStore((s) => s.language);
-  const setLanguage = useLanguageStore((s) => s.setLanguage);
+  const [languageOpen, setLanguageOpen] = useState(false);
   const t = useT();
   const bottomInset = useTabBarContentInset();
   const [savedCount, setSavedCount] = useState(0);
@@ -107,14 +108,7 @@ export function ProfileScreen({ navigation }: Props) {
             icon="translate"
             label={t("language")}
             value={languageLabel(language)}
-            onPress={() =>
-              Alert.alert(t("languageTitle"), t("languageBody"), [
-                { text: t("langEn"), onPress: () => setLanguage("en") },
-                { text: t("langHi"), onPress: () => setLanguage("hi") },
-                { text: t("langBn"), onPress: () => setLanguage("bn") },
-                { text: t("cancel"), style: "cancel" },
-              ])
-            }
+            onPress={() => setLanguageOpen(true)}
           />
           <Divider />
           <SettingRow
@@ -147,6 +141,8 @@ export function ProfileScreen({ navigation }: Props) {
           onPress={confirmLogout}
         />
       </View>
+
+      <LanguagePicker visible={languageOpen} onClose={() => setLanguageOpen(false)} />
     </Screen>
   );
 }

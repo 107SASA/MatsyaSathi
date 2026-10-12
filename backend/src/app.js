@@ -27,6 +27,7 @@ import geoRouter from './modules/geo/geo.routes.js';
 import uploadsRouter from './modules/uploads/uploads.routes.js';
 import webhooksRouter from './modules/webhooks/webhooks.routes.js';
 import inboxRouter from './modules/inbox/inbox.routes.js';
+import broadcastsRouter from './modules/broadcasts/broadcasts.routes.js';
 
 export function createApp() {
   const app = express();
@@ -133,6 +134,7 @@ export function createApp() {
   app.use('/uploads', uploadsRouter);
   app.use('/webhooks', webhooksRouter);
   app.use('/inbox', inboxRouter);
+  app.use('/whatsapp-broadcasts', broadcastsRouter);
 
   app.use(notFound);
   app.use(errorHandler);

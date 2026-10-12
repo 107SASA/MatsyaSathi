@@ -15,6 +15,7 @@ export const NAV_ITEMS = [
   { path: 'categories', label: 'Categories', icon: 'category', roles: ANY_ADMIN, module: 'categories' },
   { path: 'enquiries', label: 'Enquiries', icon: 'contact_support', roles: ANY_ADMIN, module: 'enquiries' },
   { path: 'inbox', label: 'WhatsApp Inbox', icon: 'forum', roles: ANY_ADMIN, module: 'inbox', layout: 'full' },
+  { path: 'broadcasts', label: 'WhatsApp Broadcast', icon: 'forward_to_inbox', roles: ANY_ADMIN, module: 'broadcasts' },
   { path: 'tutorials', label: 'Learning Management', icon: 'school', roles: ANY_ADMIN, module: 'tutorials' },
   { path: 'notifications', label: 'Notification Center', icon: 'campaign', roles: ANY_ADMIN, module: 'notifications' },
   { path: 'reports', label: 'Reports', icon: 'assessment', roles: ANY_ADMIN, module: 'reports' },

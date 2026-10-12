@@ -34,6 +34,11 @@ export const ADMIN_MODULES = [
     description: 'Read and reply to farmer WhatsApp conversations.',
   },
   {
+    key: 'broadcasts',
+    label: 'WhatsApp Broadcast',
+    description: 'Send approved WhatsApp templates to all or selected farmers.',
+  },
+  {
     key: 'tutorials',
     label: 'Learning Management',
     description: 'Publish and update farmer learning material.',
@@ -57,8 +62,10 @@ export const ADMIN_MODULES = [
 
 export const ALL_MODULE_KEYS = ADMIN_MODULES.map((m) => m.key);
 
+// Broadcasts cost money per message and can get the number flagged as spam,
+// so they are opt-in per role rather than a staff default.
 export const DEFAULT_STAFF_MODULES = ALL_MODULE_KEYS.filter(
-  (k) => k !== 'reports' && k !== 'admin-users',
+  (k) => k !== 'reports' && k !== 'admin-users' && k !== 'broadcasts',
 );
 
 export function sanitizePermissions(permissions = []) {

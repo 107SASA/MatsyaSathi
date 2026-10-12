@@ -80,6 +80,23 @@ enum MessageMediaType {
   STICKER
 }
 
+enum BroadcastStatus {
+  SENDING
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum BroadcastRecipientStatus {
+  QUEUED
+  SENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  SKIPPED
+}
+
 enum MessageStatus {
   QUEUED
   SENT
@@ -93,30 +110,35 @@ enum MessageStatus {
 // ---------------------------------------------------------------------------
 
 model Farmer {
-  id              String   @id @default(cuid())
-  name            String
-  gender          Gender
-  phone           String   @unique
-  state           String
-  district        String
-  village         String
-  species         String
-  pondSize        Float
-  stockingDensity Float
-  photoUrl        String?
-  blocked         Boolean  @default(false)
+  id               String    @id @default(cuid())
+  name             String
+  gender           Gender
+  phone            String    @unique
+  state            String
+  district         String
+  village          String
+  species          String
+  pondSize         Float
+  stockingDensity  Float
+  photoUrl         String?
+  blocked          Boolean   @default(false)
   /// Expo push token for this device. Last login wins; unique so one phone
   /// is not attached to two farmer accounts.
-  pushToken       String?  @unique
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  pushToken        String?   @unique
+  /// Set when the farmer replies STOP (or taps Meta's "Stop promotions") on
+  /// WhatsApp, or Meta reports they blocked marketing messages. Opted-out
+  /// farmers are never included in WhatsApp broadcasts. START clears it.
+  whatsappOptOutAt DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
-  enquiries         Enquiry[]
-  notificationReads NotificationRead[]
-  issues            FarmerIssue[]
-  tutorialViews     TutorialView[]
-  contact           FarmerContact?
-  conversations     Conversation[]
+  enquiries           Enquiry[]
+  notificationReads   NotificationRead[]
+  issues              FarmerIssue[]
+  tutorialViews       TutorialView[]
+  contact             FarmerContact?
+  conversations       Conversation[]
+  broadcastRecipients WhatsAppBroadcastRecipient[]
 
   @@index([state, district])
   @@index([blocked])
@@ -136,10 +158,13 @@ model FarmerContact {
   source            String?
   convertedFarmerId String?   @unique
   convertedAt       DateTime?
+  /// STOP reply on WhatsApp (or Meta 131050): never included in broadcasts.
+  whatsappOptOutAt  DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  convertedFarmer Farmer? @relation(fields: [convertedFarmerId], references: [id], onDelete: SetNull)
+  convertedFarmer     Farmer?                      @relation(fields: [convertedFarmerId], references: [id], onDelete: SetNull)
+  broadcastRecipients WhatsAppBroadcastRecipient[]
 
   @@index([convertedFarmerId])
 }
@@ -194,21 +219,21 @@ model DoctorCategory {
 }
 
 model Enquiry {
-  id             String        @id @default(cuid())
-  farmerId       String
-  doctorId       String
-  categoryId     String?
-  messagePreview String
-  rating         Int?
-  status         EnquiryStatus @default(PENDING)
-  resolvedAt     DateTime?
+  id                   String        @id @default(cuid())
+  farmerId             String
+  doctorId             String
+  categoryId           String?
+  messagePreview       String
+  rating               Int?
+  status               EnquiryStatus @default(PENDING)
+  resolvedAt           DateTime?
   /// WhatsApp thread this consultation continued in (linked by the webhook).
-  conversationId String?
+  conversationId       String?
   /// Expert prescription uploaded by an admin (PDF or image in the S3 bucket).
   prescriptionUrl      String?
   prescriptionFileName String?
   prescribedAt         DateTime?
-  createdAt      DateTime      @default(now())
+  createdAt            DateTime      @default(now())
 
   farmer       Farmer        @relation(fields: [farmerId], references: [id], onDelete: Cascade)
   doctor       Doctor        @relation(fields: [doctorId], references: [id], onDelete: Cascade)
@@ -327,10 +352,11 @@ model AdminUser {
   updatedAt          DateTime  @updatedAt
 
   alertReads            AdminAlertRead[]
-  roleProfile           AdminRoleProfile?  @relation(fields: [roleProfileId], references: [id], onDelete: SetNull)
+  roleProfile           AdminRoleProfile?   @relation(fields: [roleProfileId], references: [id], onDelete: SetNull)
   assignedConversations Conversation[]
   authoredMessages      Message[]
   conversationReads     ConversationRead[]
+  whatsappBroadcasts    WhatsAppBroadcast[]
 
   @@index([roleProfileId])
 }
@@ -478,7 +504,7 @@ model ConversationRead {
 }
 
 model Message {
-  id             String           @id @default(cuid())
+  id             String            @id @default(cuid())
   conversationId String
   direction      MessageDirection
   author         MessageAuthor
@@ -495,12 +521,12 @@ model Message {
   /// Meta's media id for inbound files (downloaded by the media_fetch job).
   waMediaId      String?
   /// Inbound file could not be downloaded from WhatsApp.
-  mediaFailed    Boolean          @default(false)
+  mediaFailed    Boolean           @default(false)
   /// Meta's wamid; unique so webhook retries are idempotent.
-  waMessageId    String?          @unique
-  status         MessageStatus    @default(QUEUED)
+  waMessageId    String?           @unique
+  status         MessageStatus     @default(QUEUED)
   authorAdminId  String?
-  createdAt      DateTime         @default(now())
+  createdAt      DateTime          @default(now())
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   authorAdmin  AdminUser?   @relation(fields: [authorAdminId], references: [id], onDelete: SetNull)
@@ -524,4 +550,78 @@ model JobQueue {
 
   @@index([nextRunAt])
   @@index([type])
+}
+
+// ---------------------------------------------------------------------------
+// WhatsApp broadcasts (approved template to many farmers)
+// ---------------------------------------------------------------------------
+
+// One campaign. Meta only allows business-initiated messages as pre-approved
+// templates, so a broadcast always names an APPROVED template plus how each
+// {{variable}} is filled. Recipients are snapshotted when it is created.
+model WhatsAppBroadcast {
+  id               String          @id @default(cuid())
+  /// Internal label shown in the history list.
+  name             String
+  templateName     String
+  templateLanguage String
+  /// MARKETING / UTILITY (from Meta at creation time).
+  templateCategory String
+  /// slot key ("body.1", "header.media", "button.0") -> { source, value }.
+  variables        Json
+  /// Rendered sample (header/body/footer/buttons) for the history view.
+  preview          Json
+  /// ALL, SEGMENT (state/district), SELECTED (hand-picked farmers) or
+  /// IMPORTED (FarmerContact roster rows that never registered).
+  audience         String
+  /// ALL only: also send to unregistered imported contacts.
+  includeContacts  Boolean         @default(false)
+  /// IMPORTED only: limit to one import batch (FarmerContact.source).
+  contactSource    String?
+  state            String?
+  district         String?
+  status           BroadcastStatus @default(SENDING)
+  totalCount       Int             @default(0)
+  /// Why sending paused (template paused by Meta, token expired, ...).
+  lastError        String?
+  createdById      String?
+  createdAt        DateTime        @default(now())
+  completedAt      DateTime?
+  updatedAt        DateTime        @updatedAt
+
+  createdBy  AdminUser?                   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  recipients WhatsAppBroadcastRecipient[]
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+model WhatsAppBroadcastRecipient {
+  id          String                   @id @default(cuid())
+  broadcastId String
+  farmerId    String?
+  /// Set instead of farmerId for an imported contact who never registered.
+  contactId   String?
+  /// Digits as Meta expects them (country code, no "+").
+  phone       String
+  status      BroadcastRecipientStatus @default(QUEUED)
+  attempts    Int                      @default(0)
+  /// Meta's wamid; status callbacks are matched on it.
+  waMessageId String?                  @unique
+  /// Graph / webhook error code, or null.
+  errorCode   Int?
+  /// Short reason for SKIPPED / FAILED (never contains the phone number).
+  error       String?
+  sentAt      DateTime?
+  updatedAt   DateTime                 @updatedAt
+
+  broadcast WhatsAppBroadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  farmer    Farmer?           @relation(fields: [farmerId], references: [id], onDelete: SetNull)
+  contact   FarmerContact?    @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  @@unique([broadcastId, phone])
+  @@index([contactId])
+  @@index([sentAt])
+  @@index([broadcastId, status])
+  @@index([farmerId, sentAt])
 }

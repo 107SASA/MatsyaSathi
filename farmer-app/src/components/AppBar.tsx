@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
@@ -44,11 +45,7 @@ export function AppBar({ title = "Matsya Sathi", onBack, onNotifications, rightT
         <Text numberOfLines={1} className="font-headline text-xl text-white">
           {title}
         </Text>
-        {showTagline ? (
-          <Text numberOfLines={1} className="font-label text-[11px] tracking-wide text-white/85">
-            {t("tagline")}
-          </Text>
-        ) : null}
+        {showTagline ? <Tagline text={t("tagline")} /> : null}
       </View>
 
       <View style={{ width: 48, height: 48, alignItems: "flex-end", justifyContent: "center" }}>
@@ -72,5 +69,40 @@ export function AppBar({ title = "Matsya Sathi", onBack, onNotifications, rightT
         )}
       </View>
     </View>
+  );
+}
+
+// Sunlit gold reads clearly on the teal ocean gradient, so the brand line
+// stands out as a badge instead of faded caption text.
+const TAGLINE_GOLD = ["#FFE7A3", "#FFC94D"] as const;
+
+function Tagline({ text }: { text: string }) {
+  return (
+    <LinearGradient
+      colors={TAGLINE_GOLD}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 0 }}
+      style={{
+        marginTop: 3,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: "rgba(255,255,255,0.7)",
+        paddingHorizontal: 10,
+        paddingVertical: 2,
+        maxWidth: "100%",
+      }}
+    >
+      <Icon name="trending-up" size={12} color={ocean.deep} />
+      <Text
+        numberOfLines={1}
+        className="font-label"
+        style={{ color: ocean.deep, fontSize: 10, letterSpacing: 0.8, textTransform: "uppercase" }}
+      >
+        {text}
+      </Text>
+    </LinearGradient>
   );
 }

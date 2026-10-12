@@ -58,6 +58,12 @@ const envSchema = z.object({
   // must take exactly one {{1}} parameter (the agent's message text).
   WHATSAPP_TEMPLATE_NAME: z.string().trim().optional().default(''),
   WHATSAPP_TEMPLATE_LANGUAGE: z.string().trim().min(2).default('en'),
+  // WhatsApp Business Account id (Meta Business Manager -> WhatsApp accounts).
+  // Needed to list / submit message templates for broadcasts.
+  WHATSAPP_BUSINESS_ACCOUNT_ID: z.string().trim().optional().default(''),
+  // Anti-spam: a farmer gets at most one MARKETING broadcast in this many
+  // hours (0 = no limit). UTILITY broadcasts (alerts) are not limited.
+  WHATSAPP_BROADCAST_MIN_GAP_HOURS: z.coerce.number().int().min(0).max(720).default(24),
 
   // "off":  inbound messages wait in the admin inbox (no AI).
   // "live": the AI agent answers BOT conversations. Needs WHATSAPP_AI_API_KEY.
@@ -262,6 +268,8 @@ export const config = Object.freeze({
       name: env.WHATSAPP_TEMPLATE_NAME,
       language: env.WHATSAPP_TEMPLATE_LANGUAGE,
     }),
+    businessAccountId: env.WHATSAPP_BUSINESS_ACCOUNT_ID,
+    broadcastMinGapMs: env.WHATSAPP_BROADCAST_MIN_GAP_HOURS * 60 * 60 * 1000,
     aiMode: env.WHATSAPP_AI_MODE,
     ai: Object.freeze({
       provider: env.WHATSAPP_AI_PROVIDER,

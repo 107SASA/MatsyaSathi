@@ -9,6 +9,8 @@ export const JOB_TYPES = Object.freeze({
   HANDOFF_SLA: 'whatsapp.handoff_sla',
   // Copy an inbound attachment from Meta into our private bucket (payload: { messageId }).
   MEDIA_FETCH: 'whatsapp.media_fetch',
+  // Send the next chunk of a template broadcast (payload: { broadcastId }).
+  BROADCAST_DISPATCH: 'whatsapp.broadcast_dispatch',
 });
 
 export default JOB_TYPES;

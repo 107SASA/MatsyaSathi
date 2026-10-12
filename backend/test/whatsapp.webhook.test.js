@@ -246,3 +246,110 @@ test('inbound photo -> media columns stored, caption as body, media_fetch queued
   );
   assert.equal(fetchJobs, 1);
 });
+
+// ---------------------------------------------------------------------------
+// Broadcast opt-out and delivery receipts
+// ---------------------------------------------------------------------------
+
+async function createTestFarmer(t) {
+  const farmer = await asService(() =>
+    prisma.farmer.create({
+      data: {
+        name: 'Broadcast Test Farmer',
+        gender: 'OTHER',
+        phone: waContactId,
+        state: 'Andhra Pradesh',
+        district: 'Nellore',
+        village: 'Kavali',
+        species: 'Shrimp',
+        pondSize: 1,
+        stockingDensity: 1,
+      },
+    }),
+  );
+  t.after(() => asService(() => prisma.farmer.deleteMany({ where: { id: farmer.id } })));
+  return farmer;
+}
+
+test('STOP / START replies toggle the broadcast opt-out and skip the AI', async (t) => {
+  if (dbReason) return t.skip(dbReason);
+  const farmer = await createTestFarmer(t);
+
+  const stopId = `wamid.test.${crypto.randomUUID()}`;
+  const stopRaw = JSON.stringify(inboundPayload(stopId, 'STOP'));
+  assert.equal((await post(stopRaw, sign(stopRaw))).status, 200);
+
+  const stopped = await asService(() => prisma.farmer.findUnique({ where: { id: farmer.id } }));
+  assert.ok(stopped.whatsappOptOutAt, 'farmer opted out');
+
+  const stopMessage = await asService(() => prisma.message.findUnique({ where: { waMessageId: stopId } }));
+  const aiJobs = await asService(() =>
+    prisma.jobQueue.count({
+      where: { type: 'whatsapp.ai_reply', payload: { path: ['messageId'], equals: stopMessage.id } },
+    }),
+  );
+  assert.equal(aiJobs, 0, 'no AI reply to STOP');
+  const ack = await asService(() =>
+    prisma.message.findFirst({
+      where: { conversationId: stopMessage.conversationId, author: 'SYSTEM', createdAt: { gte: stopMessage.createdAt } },
+      orderBy: { createdAt: 'desc' },
+    }),
+  );
+  assert.match(ack.body, /START/);
+
+  const startRaw = JSON.stringify(inboundPayload(`wamid.test.${crypto.randomUUID()}`, 'start'));
+  assert.equal((await post(startRaw, sign(startRaw))).status, 200);
+  const restarted = await asService(() => prisma.farmer.findUnique({ where: { id: farmer.id } }));
+  assert.equal(restarted.whatsappOptOutAt, null);
+});
+
+test('status callbacks update broadcast recipients; 131050 opts the farmer out', async (t) => {
+  if (dbReason) return t.skip(dbReason);
+  const farmer = await createTestFarmer(t);
+
+  const deliveredId = `wamid.bc.${crypto.randomUUID()}`;
+  const failedId = `wamid.bc.${crypto.randomUUID()}`;
+  const broadcast = await asService(() =>
+    prisma.whatsAppBroadcast.create({
+      data: {
+        name: 'Webhook test',
+        templateName: 'matsya_sathi_update',
+        templateLanguage: 'en',
+        templateCategory: 'MARKETING',
+        variables: {},
+        preview: {},
+        audience: 'SELECTED',
+        totalCount: 2,
+        recipients: {
+          create: [
+            { phone: '910000000001', status: 'SENT', waMessageId: deliveredId },
+            { phone: contactDigits, farmerId: farmer.id, status: 'SENT', waMessageId: failedId },
+          ],
+        },
+      },
+    }),
+  );
+  t.after(() => asService(() => prisma.whatsAppBroadcast.delete({ where: { id: broadcast.id } })));
+
+  const statusRaw = (id, status, errors) =>
+    JSON.stringify({
+      object: 'whatsapp_business_account',
+      entry: [{ changes: [{ field: 'messages', value: { statuses: [{ id, status, ...(errors ? { errors } : {}) }] } }] }],
+    });
+
+  for (const raw of [statusRaw(deliveredId, 'delivered'), statusRaw(failedId, 'failed', [{ code: 131050 }])]) {
+    assert.equal((await post(raw, sign(raw))).status, 200);
+  }
+
+  const [delivered, failed] = await asService(() =>
+    Promise.all([
+      prisma.whatsAppBroadcastRecipient.findUnique({ where: { waMessageId: deliveredId } }),
+      prisma.whatsAppBroadcastRecipient.findUnique({ where: { waMessageId: failedId } }),
+    ]),
+  );
+  assert.equal(delivered.status, 'DELIVERED');
+  assert.equal(failed.status, 'FAILED');
+  assert.equal(failed.errorCode, 131050);
+  const optedOut = await asService(() => prisma.farmer.findUnique({ where: { id: farmer.id } }));
+  assert.ok(optedOut.whatsappOptOutAt);
+});

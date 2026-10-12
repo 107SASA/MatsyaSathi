@@ -182,14 +182,24 @@ async function graphFetch(url, { timeoutMs = WA_TIMEOUT_MS, kind, ...init }) {
     logger.error('whatsapp.network', { kind, message: err.message });
     throw providerError(serviceUnavailable('Unable to reach WhatsApp. Please try again.'), {
       retryable: true,
+      reason: 'network',
     });
   }
 }
 
-/** Map a failed Graph media call to a tagged error (codes only in logs). */
-function graphFailure(kind, httpStatus, body) {
+/**
+ * Map a failed Graph call that carries no recipient (media, templates, number
+ * info) to a tagged error; Meta's error text is safe to log for these.
+ * `exposeMetaMessage` passes Meta's explanation through to the admin (e.g.
+ * why a template submission was refused).
+ */
+function graphFailure(
+  kind,
+  httpStatus,
+  body,
+  { rejectMessage = 'WhatsApp rejected the attachment.', exposeMetaMessage = false } = {},
+) {
   const code = Number(body?.error?.code) || null;
-  // Media calls carry no recipient, so Meta's error text is safe to log here.
   logger.error(`whatsapp.${kind}.failed`, {
     httpStatus,
     code,
@@ -197,15 +207,27 @@ function graphFailure(kind, httpStatus, body) {
     error: String(body?.error?.message ?? '').slice(0, 200) || null,
   });
   if (httpStatus === 401 || AUTH_CODES.has(code)) {
-    return providerError(serviceUnavailable(authMessage(code)), { retryable: true, code });
+    return providerError(serviceUnavailable(authMessage(code)), { retryable: true, code, reason: 'auth' });
   }
-  const retryable = httpStatus === 429 || httpStatus >= 500 || !httpStatus || RATE_LIMIT_CODES.has(code);
-  return providerError(
-    retryable
-      ? serviceUnavailable('WhatsApp is temporarily unavailable. Please try again.')
-      : new HttpError(422, 'WhatsApp rejected the attachment.'),
-    { retryable, code },
-  );
+  const rateLimited = httpStatus === 429 || RATE_LIMIT_CODES.has(code);
+  if (rateLimited || httpStatus >= 500 || !httpStatus) {
+    return providerError(serviceUnavailable('WhatsApp is temporarily unavailable. Please try again.'), {
+      retryable: true,
+      code,
+      reason: rateLimited ? 'rate_limit' : 'unavailable',
+    });
+  }
+  const metaText = exposeMetaMessage
+    ? [body?.error?.error_user_title, body?.error?.error_user_msg ?? body?.error?.message]
+        .filter(Boolean)
+        .join(': ')
+        .slice(0, 400)
+    : '';
+  return providerError(new HttpError(422, metaText ? `${rejectMessage} ${metaText}` : rejectMessage), {
+    retryable: false,
+    code,
+    reason: 'rejected',
+  });
 }
 
 async function send(kind, payload) {
@@ -240,7 +262,7 @@ async function send(kind, payload) {
     logger.error('whatsapp.network', { kind, message: err.message });
     throw providerError(
       serviceUnavailable('Unable to reach WhatsApp. Please try again.'),
-      { retryable: true },
+      { retryable: true, reason: 'network' },
     );
   }
 
@@ -267,20 +289,20 @@ async function send(kind, payload) {
     logger.warn('whatsapp.send.rate_limited', { kind, httpStatus, code });
     throw providerError(
       tooManyRequests('WhatsApp rate limit reached. Try again shortly.'),
-      { retryable: true, code },
+      { retryable: true, code, reason: 'rate_limit' },
     );
   }
 
   if (httpStatus === 401 || AUTH_CODES.has(code)) {
     logger.error('whatsapp.send.auth', { kind, httpStatus, code, subcode });
-    throw providerError(serviceUnavailable(authMessage(code)), { retryable: true, code });
+    throw providerError(serviceUnavailable(authMessage(code)), { retryable: true, code, reason: 'auth' });
   }
 
   if (code === OUTSIDE_WINDOW_CODE) {
     logger.warn('whatsapp.send.outside_window', { kind, httpStatus, code });
     throw providerError(
       new HttpError(422, 'Outside the 24h window - a template message is required.'),
-      { retryable: false, code },
+      { retryable: false, code, reason: 'outside_window' },
     );
   }
 
@@ -288,36 +310,229 @@ async function send(kind, payload) {
   if (httpStatus >= 500 || !httpStatus) {
     throw providerError(
       serviceUnavailable('WhatsApp is temporarily unavailable. Please try again.'),
-      { retryable: true, code },
+      { retryable: true, code, reason: 'unavailable' },
     );
   }
   throw providerError(
     new HttpError(422, 'WhatsApp rejected the message.'),
-    { retryable: false, code },
+    { retryable: false, code, reason: 'rejected' },
   );
 }
+
+// ---------------------------------------------------------------------------
+// Message templates (WhatsApp Business Account) and number health
+// ---------------------------------------------------------------------------
+
+const TEMPLATE_FIELDS = 'id,name,language,status,category,components,rejected_reason,parameter_format';
+// Meta moved the daily limit from the number (`messaging_limit_tier`, now
+// omitted) to the business portfolio (`whatsapp_business_manager_messaging_limit`).
+const PHONE_FIELDS =
+  'display_phone_number,verified_name,quality_rating,messaging_limit_tier,whatsapp_business_manager_messaging_limit,name_status';
+const MAX_TEMPLATE_PAGES = 20;
+
+/**
+ * Every template on the business account, any status (APPROVED, PENDING,
+ * REJECTED, PAUSED, DISABLED...), as raw Graph objects.
+ * @returns {Promise<object[]>}
+ */
+export async function listTemplates() {
+  if (config.whatsapp.mode === 'mock') return structuredClone(mockTemplates);
+  const wa = requireBusinessAccountConfig();
+  let url = `${GRAPH_BASE_URL}/${wa.graphVersion}/${wa.businessAccountId}/message_templates?fields=${TEMPLATE_FIELDS}&limit=100`;
+  const templates = [];
+  for (let page = 0; url && page < MAX_TEMPLATE_PAGES; page += 1) {
+    const res = await graphFetch(url, {
+      headers: { authorization: `Bearer ${wa.accessToken}` },
+      kind: 'template_list',
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok || !Array.isArray(body?.data)) {
+      throw graphFailure('template_list', res.status, body, {
+        rejectMessage: 'Could not load WhatsApp templates.',
+        exposeMetaMessage: true,
+      });
+    }
+    templates.push(...body.data);
+    url = body.paging?.next ?? null;
+  }
+  return templates;
+}
+
+/**
+ * Submit a template for Meta review. Review usually takes minutes (up to
+ * 24-48h); the outcome then shows up in `listTemplates`.
+ * @param {{ name: string, language: string, category: string, components: object[] }} definition
+ * @returns {Promise<{ id: string, status: string, category: string }>}
+ */
+export async function createTemplate(definition) {
+  if (config.whatsapp.mode === 'mock') {
+    // Mock approves instantly so the whole broadcast flow can be tried locally.
+    const created = {
+      id: `mock-template-${crypto.randomUUID()}`,
+      status: 'APPROVED',
+      parameter_format: 'POSITIONAL',
+      ...structuredClone(definition),
+    };
+    mockTemplates.push(created);
+    logger.info('[WhatsApp:mock] template created', { name: definition.name });
+    return { id: created.id, status: created.status, category: created.category };
+  }
+  const wa = requireBusinessAccountConfig();
+  const res = await graphFetch(`${GRAPH_BASE_URL}/${wa.graphVersion}/${wa.businessAccountId}/message_templates`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${wa.accessToken}`, 'content-type': 'application/json' },
+    body: JSON.stringify(definition),
+    kind: 'template_create',
+  });
+  const body = await res.json().catch(() => null);
+  if (res.ok && body?.id) {
+    logger.info('whatsapp.template_create.ok', { name: definition.name, status: body.status });
+    return { id: String(body.id), status: body.status, category: body.category };
+  }
+  throw graphFailure('template_create', res.status, body, {
+    rejectMessage: 'Meta refused the template.',
+    exposeMetaMessage: true,
+  });
+}
+
+/** Delete a template (every language under that name). */
+export async function deleteTemplate(name) {
+  if (config.whatsapp.mode === 'mock') {
+    for (let i = mockTemplates.length - 1; i >= 0; i -= 1) {
+      if (mockTemplates[i].name === name) mockTemplates.splice(i, 1);
+    }
+    return;
+  }
+  const wa = requireBusinessAccountConfig();
+  const res = await graphFetch(
+    `${GRAPH_BASE_URL}/${wa.graphVersion}/${wa.businessAccountId}/message_templates?name=${encodeURIComponent(name)}`,
+    { method: 'DELETE', headers: { authorization: `Bearer ${wa.accessToken}` }, kind: 'template_delete' },
+  );
+  const body = await res.json().catch(() => null);
+  if (res.ok && body?.success !== false) return;
+  throw graphFailure('template_delete', res.status, body, {
+    rejectMessage: 'Meta refused to delete the template.',
+    exposeMetaMessage: true,
+  });
+}
+
+/**
+ * Health of the sending number: Meta's quality rating (GREEN/YELLOW/RED) and
+ * the daily business-initiated messaging limit tier (TIER_250, TIER_1K ...).
+ */
+export async function getPhoneNumberInfo() {
+  if (config.whatsapp.mode === 'mock') {
+    return {
+      display_phone_number: 'mock number',
+      verified_name: 'Matsya Sathi (mock)',
+      quality_rating: 'GREEN',
+      whatsapp_business_manager_messaging_limit: 'TIER_250',
+      name_status: 'APPROVED',
+    };
+  }
+  const wa = requireWhatsAppConfig();
+  const res = await graphFetch(`${GRAPH_BASE_URL}/${wa.graphVersion}/${wa.phoneNumberId}?fields=${PHONE_FIELDS}`, {
+    headers: { authorization: `Bearer ${wa.accessToken}` },
+    kind: 'phone_info',
+  });
+  const body = await res.json().catch(() => null);
+  if (res.ok && body) return body;
+  throw graphFailure('phone_info', res.status, body, {
+    rejectMessage: 'Could not read the WhatsApp number status.',
+    exposeMetaMessage: true,
+  });
+}
+
+// Mock-mode template store (per process) so the dashboard flow works offline.
+const mockTemplates = [
+  {
+    id: 'mock-template-update',
+    name: 'matsya_sathi_update',
+    language: 'en',
+    status: 'APPROVED',
+    category: 'MARKETING',
+    parameter_format: 'POSITIONAL',
+    components: [
+      { type: 'HEADER', format: 'TEXT', text: 'Matsya Sathi update' },
+      {
+        type: 'BODY',
+        text: 'Namaste {{1}},\n\n{{2}}\n\nFor advice, reply to this message.',
+        example: { body_text: [['Ramesh', 'Free pond water testing camp this Saturday.']] },
+      },
+      { type: 'FOOTER', text: 'Reply STOP to stop these updates' },
+      { type: 'BUTTONS', buttons: [{ type: 'QUICK_REPLY', text: 'Stop promotions' }] },
+    ],
+  },
+  {
+    id: 'mock-template-alert',
+    name: 'disease_alert',
+    language: 'en',
+    status: 'APPROVED',
+    category: 'UTILITY',
+    parameter_format: 'POSITIONAL',
+    components: [
+      { type: 'HEADER', format: 'IMAGE', example: { header_handle: ['https://example.com/alert.jpg'] } },
+      {
+        type: 'BODY',
+        text: 'Alert for farmers in {{1}}: {{2}}',
+        example: { body_text: [['Nellore', 'White spot cases reported nearby.']] },
+      },
+    ],
+  },
+  {
+    id: 'mock-template-pending',
+    name: 'festival_offer',
+    language: 'hi',
+    status: 'PENDING',
+    category: 'MARKETING',
+    parameter_format: 'POSITIONAL',
+    components: [{ type: 'BODY', text: 'Namaste {{1}}! Diwali offer on feed.' }],
+  },
+];
 
 function requireWhatsAppConfig() {
   const { phoneNumberId, accessToken, graphVersion } = config.whatsapp;
   if (!phoneNumberId || !accessToken) {
     throw providerError(
       serviceUnavailable('WhatsApp is not configured on this server'),
-      { retryable: false },
+      { retryable: false, reason: 'config' },
     );
   }
   return { phoneNumberId, accessToken, graphVersion };
 }
 
-/** Tag an HttpError so the job runner knows whether a retry can help. */
-function providerError(err, { retryable, code = null }) {
+function requireBusinessAccountConfig() {
+  const { businessAccountId, accessToken, graphVersion } = config.whatsapp;
+  if (!businessAccountId || !accessToken) {
+    throw providerError(
+      serviceUnavailable('WhatsApp templates need WHATSAPP_BUSINESS_ACCOUNT_ID and WHATSAPP_ACCESS_TOKEN on the server.'),
+      { retryable: false, reason: 'config' },
+    );
+  }
+  return { businessAccountId, accessToken, graphVersion };
+}
+
+/**
+ * Tag an HttpError so the job runner knows whether a retry can help. `reason`
+ * lets callers (e.g. the broadcast job) tell an expired token or rate limit
+ * apart from one rejected recipient.
+ * @param {Error} err
+ * @param {{ retryable: boolean, code?: number|null, reason?: 'auth'|'config'|'rate_limit'|'outside_window'|'network'|'unavailable'|'rejected'|null }} tags
+ */
+function providerError(err, { retryable, code = null, reason = null }) {
   err.retryable = retryable;
   err.providerCode = code;
+  err.reason = reason;
   return err;
 }
 
 export default {
   sendText,
   sendTemplate,
+  listTemplates,
+  createTemplate,
+  deleteTemplate,
+  getPhoneNumberInfo,
   sendMedia,
   uploadMedia,
   downloadMedia,

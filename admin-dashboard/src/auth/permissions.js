@@ -9,6 +9,7 @@ export const ADMIN_MODULES = [
   { key: 'categories', label: 'Categories', description: 'Create and maintain consult / learning categories.' },
   { key: 'enquiries', label: 'Enquiries', description: 'View consultations and mark them resolved.' },
   { key: 'inbox', label: 'WhatsApp Inbox', description: 'Read and reply to farmer WhatsApp conversations.' },
+  { key: 'broadcasts', label: 'WhatsApp Broadcast', description: 'Send approved WhatsApp templates to all or selected farmers.' },
   { key: 'tutorials', label: 'Learning Management', description: 'Publish and update farmer learning material.' },
   { key: 'notifications', label: 'Notification Center', description: 'Broadcast messages to farmers.' },
   { key: 'reports', label: 'Reports', description: 'Analytics, trends, and CSV / PDF export.' },
@@ -24,8 +25,10 @@ export const ALL_MODULE_KEYS = ADMIN_MODULES.map((m) => m.key);
  */
 export const HIDDEN_MODULES = new Set(['enquiries']);
 
+// Broadcasts cost money per message and can get the number flagged as spam,
+// so they are granted per role rather than a staff default.
 export const DEFAULT_STAFF_MODULES = ALL_MODULE_KEYS.filter(
-  (k) => k !== 'reports' && k !== 'admin-users',
+  (k) => k !== 'reports' && k !== 'admin-users' && k !== 'broadcasts',
 );
 
 export function navModuleKey(path) {

@@ -117,3 +117,25 @@ All routes need an admin with the `inbox` module. Farmers write to the Matsya Sa
 **AI agent** (`WHATSAPP_AI_MODE=live`): provider via `WHATSAPP_AI_PROVIDER` (`groq` \| `anthropic` \| `openai_compatible`) + `WHATSAPP_AI_API_KEY` (+ optional `WHATSAPP_AI_MODEL`, `WHATSAPP_AI_BASE_URL`). Farmer attachments always hand off to a human; if the model fails for good (bad key, no credits) the farmer gets a fallback "we received your message" reply and admins are alerted.
 
 **Local testing**: `npm run wa:webhook -- tunnel` points Meta's webhook for our number at a running cloudflared quick tunnel; `npm run wa:webhook -- reset` sends it back to the production URL.
+
+## WhatsApp broadcasts — `/whatsapp-broadcasts`
+All routes need an admin with the `broadcasts` module (not a staff default). Sends a Meta-**approved** template to many farmers; Meta allows nothing else outside the 24h window. Setup and Meta rules: `docs/WHATSAPP_BROADCAST.md`.
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/whatsapp-broadcasts/account` | `{ mode, businessAccountConfigured, marketingGapHours, phoneNumber: { displayPhoneNumber, verifiedName, qualityRating, messagingLimitTier, dailyLimit } \| null, error }` |
+| GET | `/whatsapp-broadcasts/templates` | `refresh?=true` bypasses the 60s cache. Items: `{ name, language, status, category, body, header, footer, buttons, slots[], supported, rejectedReason }` |
+| POST | `/whatsapp-broadcasts/templates` | submit for review: `{ name, language, category: MARKETING\|UTILITY, body, bodyExamples[], headerText?, headerExample?, footer?, quickReplies[≤3] }`. Positional `{{1}}..{{n}}` only |
+| DELETE | `/whatsapp-broadcasts/templates/:name` | 409 while a broadcast using it is sending/paused |
+| POST | `/whatsapp-broadcasts/audience-preview` | `{ audience: ALL\|SEGMENT\|SELECTED\|IMPORTED, state?, district?, farmerIds?, includeContacts? (ALL only), contactSource? (IMPORTED only), templateCategory? }` → `{ matched, farmers, contacts, optedOut, recentlyMessaged, invalidPhone, eligible }` |
+| GET | `/whatsapp-broadcasts/contacts` | pre-registered picker (unregistered `FarmerContact`): `q?, source?, page, pageSize` (`optedOut` flag). `SELECTED` audiences take `farmerIds` and/or `contactIds` |
+| GET | `/whatsapp-broadcasts/contact-sources` | unregistered imported contacts: `{ total, items: [{ source, count }] }` |
+| GET | `/whatsapp-broadcasts/farmers` | picker: `q?, state?, district?, page, pageSize` (non-blocked; `optedOut` flag) |
+| POST | `/whatsapp-broadcasts/test` | `{ templateName, templateLanguage, variables, phone }` sends one message |
+| GET | `/whatsapp-broadcasts` | `status?, page, pageSize`; each has `stats { total, queued, sent, delivered, read, failed, skipped }` |
+| POST | `/whatsapp-broadcasts` | `{ name, templateName, templateLanguage, variables, audience, state?, district?, farmerIds? }`. `variables`: `{ "body.1": { source: text\|farmer_name\|farmer_district\|farmer_state\|farmer_village, value } }` (`value` = text, or fallback for farmer fields); `header.media` takes an https link. Response adds `invalidPhone` |
+| GET | `/whatsapp-broadcasts/:id` | one broadcast + stats |
+| GET | `/whatsapp-broadcasts/:id/recipients` | `status? (queued\|sent\|delivered\|read\|failed\|skipped)`, paginated, with `error` reason |
+| POST | `/whatsapp-broadcasts/:id/cancel` | queued recipients → SKIPPED |
+| POST | `/whatsapp-broadcasts/:id/resume` | PAUSED → SENDING (template must still be APPROVED) |
+
+Sending runs in the `whatsapp.broadcast_dispatch` job: 40 recipients per job, then it re-enqueues itself so inbox/AI jobs are not starved. It **pauses** (admin alert) on expired token, billing/account problems, or a template Meta paused/disabled. Delivery receipts arrive through the normal webhook (matched on `wamid`). Farmers replying `STOP` / "Stop promotions" (or Meta error 131050) get `Farmer.whatsappOptOutAt` and are excluded; `START` re-subscribes. Imported contacts (`FarmerContact` rows never registered) are reachable via `IMPORTED` or `ALL` + `includeContacts`; they have their own opt-out. A broadcast is rejected (400) if it would queue more people than are left of Meta's daily limit (`whatsapp_business_manager_messaging_limit`; preview returns `dailyLimit` / `dailyRemaining`). `batchSize` (+ `templateName` in preview) sends to the next N people who have not received that template yet, so a large list goes out over several days. The job still paces at the limit as a safety net. MARKETING broadcasts skip numbers that got one within `WHATSAPP_BROADCAST_MIN_GAP_HOURS` (default 24).

@@ -1,3 +1,14 @@
+import { as } from "./locales/as";
+import { gu } from "./locales/gu";
+import { kn } from "./locales/kn";
+import { ml } from "./locales/ml";
+import { mr } from "./locales/mr";
+import { or } from "./locales/or";
+import { pa } from "./locales/pa";
+import { ta } from "./locales/ta";
+import { te } from "./locales/te";
+import { ur } from "./locales/ur";
+
 const en = {
   tagline: "From Pond to Profit",
   tabHome: "Home",
@@ -252,5 +263,5 @@ const bn: Record<TranslationKey, string> = {
   noNotificationsBody: "মৎস্য সাথীর সতর্কতা ও পরামর্শ এখানে দেখা যাবে।",
 };
 
-export const translations = { en, hi, bn };
+export const translations = { en, hi, bn, te, mr, ta, gu, kn, ml, or, pa, as, ur };
 export type AppLanguage = keyof typeof translations;
