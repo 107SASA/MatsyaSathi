@@ -31,6 +31,22 @@ const envSchema = z.object({
   // "sms":  Message Central VerifyNow generates, sends, and verifies the OTP.
   OTP_MODE: z.enum(['mock', 'sms']).default('mock'),
 
+  // App-store review login (Google Play / Apple reviewers cannot receive our
+  // SMS). For this ONE number no SMS is sent and REVIEW_LOGIN_OTP is always
+  // the code. Both blank = disabled. Every other number uses OTP_MODE.
+  REVIEW_LOGIN_PHONE: z
+    .string()
+    .trim()
+    .regex(/^(\+91[6-9]\d{9})?$/, 'REVIEW_LOGIN_PHONE must look like +919XXXXXXXXX')
+    .optional()
+    .default(''),
+  REVIEW_LOGIN_OTP: z
+    .string()
+    .trim()
+    .regex(/^(\d{6})?$/, 'REVIEW_LOGIN_OTP must be 6 digits')
+    .optional()
+    .default(''),
+
   // Required when OTP_MODE=sms. Never expose these to the frontend.
   MESSAGE_CENTRAL_CUSTOMER_ID: z.string().trim().optional().default(''),
   MESSAGE_CENTRAL_AUTH_TOKEN: z.string().trim().optional().default(''),
@@ -252,6 +268,11 @@ export const config = Object.freeze({
     refreshExpiresIn: env.JWT_REFRESH_EXPIRES_IN,
   }),
   otpMode: env.OTP_MODE,
+  reviewLogin: Object.freeze({
+    enabled: Boolean(env.REVIEW_LOGIN_PHONE && env.REVIEW_LOGIN_OTP),
+    phone: env.REVIEW_LOGIN_PHONE,
+    otp: env.REVIEW_LOGIN_OTP,
+  }),
   messageCentral: Object.freeze({
     customerId: env.MESSAGE_CENTRAL_CUSTOMER_ID,
     authToken: env.MESSAGE_CENTRAL_AUTH_TOKEN,

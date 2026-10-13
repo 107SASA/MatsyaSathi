@@ -17,6 +17,11 @@ export function generateCode() {
   return crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
 }
 
+/** The app-store review number (exact E.164 match; see REVIEW_LOGIN_PHONE). */
+export function isReviewLogin(phone, reviewLogin = config.reviewLogin) {
+  return reviewLogin.enabled && String(phone).replace(/[\s-]/g, '') === reviewLogin.phone;
+}
+
 /**
  * Strip a leading +91 / 91 so Message Central receives a 10-digit mobileNumber
  * with countryCode=91 as required by VerifyNow.
@@ -41,6 +46,16 @@ export function toIndiaMobileNumber(phone) {
  * @returns {Promise<{ codeHash: string|null, verificationId: string|null, expiresAt: Date }>}
  */
 export async function issueOtp(phone) {
+  if (isReviewLogin(phone)) {
+    // Store-review account: fixed code, no SMS. The code is never logged.
+    logger.info('otp.review_login.issued');
+    return {
+      codeHash: await bcrypt.hash(config.reviewLogin.otp, OTP_SALT_ROUNDS),
+      verificationId: null,
+      expiresAt: new Date(Date.now() + OTP_TTL_MS),
+    };
+  }
+
   if (config.otpMode === 'mock') {
     const code = generateCode();
     // Dev/test only - src/config/env.js refuses to boot with OTP_MODE=mock when

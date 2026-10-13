@@ -16,6 +16,7 @@
     "prisma:studio": "prisma studio",
     "seed": "node prisma/seed.js",
     "create-admin": "node scripts/create-admin.js",
+    "review-account": "node scripts/create-review-account.js",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
     "wa:webhook": "node scripts/whatsapp-webhook.js"
   },
