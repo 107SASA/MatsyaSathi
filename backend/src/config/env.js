@@ -103,6 +103,15 @@ const envSchema = z.object({
   UPSTASH_REDIS_REST_URL: z.string().trim().optional().default(''),
   UPSTASH_REDIS_REST_TOKEN: z.string().trim().optional().default(''),
 
+  // Shared secret for the website's visitor counter (/site-visits). Only the
+  // website server sends it (header X-Site-Key). Blank = endpoint disabled.
+  SITE_VISITS_KEY: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || v.length >= 24, 'SITE_VISITS_KEY must be at least 24 characters')
+    .optional()
+    .default(''),
+
   // S3-compatible object storage (DigitalOcean Spaces in prod, MinIO in dev).
   S3_ENDPOINT: z.string().url('S3_ENDPOINT must be a valid URL'),
   S3_REGION: z.string().trim().min(1).default('us-east-1'),
@@ -319,6 +328,9 @@ export const config = Object.freeze({
   upstash: Object.freeze({
     url: env.UPSTASH_REDIS_REST_URL,
     token: env.UPSTASH_REDIS_REST_TOKEN,
+  }),
+  siteVisits: Object.freeze({
+    key: env.SITE_VISITS_KEY,
   }),
 });
 

@@ -140,3 +140,10 @@ All routes need an admin with the `broadcasts` module (not a staff default). Sen
 | POST | `/whatsapp-broadcasts/:id/resume` | PAUSED → SENDING (template must still be APPROVED) |
 
 Sending runs in the `whatsapp.broadcast_dispatch` job: 40 recipients per job, then it re-enqueues itself so inbox/AI jobs are not starved. It **pauses** (admin alert) on expired token, billing/account problems, or a template Meta paused/disabled. Delivery receipts arrive through the normal webhook (matched on `wamid`). Farmers replying `STOP` / "Stop promotions" (or Meta error 131050) get `Farmer.whatsappOptOutAt` and are excluded; `START` re-subscribes. Imported contacts (`FarmerContact` rows never registered) are reachable via `IMPORTED` or `ALL` + `includeContacts`; they have their own opt-out. A broadcast is rejected (400) if it would queue more people than are left of Meta's daily limit (`whatsapp_business_manager_messaging_limit`; preview returns `dailyLimit` / `dailyRemaining`). `batchSize` (+ `templateName` in preview) sends to the next N people who have not received that template yet, so a large list goes out over several days. The job still paces at the limit as a safety net. MARKETING broadcasts skip numbers that got one within `WHATSAPP_BROADCAST_MIN_GAP_HOURS` (default 24).
+
+## Website visitor counter — `/site-visits`
+Server-to-server only: the Next.js website (`website/src/app/api/visits/route.ts`) calls it with header `X-Site-Key` = `SITE_VISITS_KEY`. Wrong/missing key, or `SITE_VISITS_KEY` unset → `404`. Mounted before the per-IP rate limiters (all calls come from the website's IP). Stored in `SiteCounter` (RLS: SERVICE/admin only).
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/site-visits` | `{ total }` |
+| POST | `/site-visits` | adds one visit → `{ total }` |

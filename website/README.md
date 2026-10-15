@@ -36,5 +36,5 @@ npm run sync-admin     # rebuild + copy the admin only
 
 - `admin-dashboard/.env.production`: `VITE_API_URL=https://api.matsyasathi.ai` (baked into the admin build; `sync-admin` warns if it is localhost).
 - Backend `ALLOWED_ORIGINS` must include `https://matsyasathi.ai` (and `https://www.matsyasathi.ai` if used).
-- Optional website env: `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (visitor counter; hidden without them), `SITE_NOINDEX=true` to keep search engines out (the design preview was noindex).
+- Optional website env: `VISITS_API_URL=https://api.matsyasathi.ai` + `VISITS_API_KEY` (= backend `SITE_VISITS_KEY`) for the visitor counter, stored in Postgres via the backend's `/site-visits` (hidden without them), `SITE_NOINDEX=true` to keep search engines out (the design preview was noindex).
 - The backend stays on its own host. The WhatsApp webhook (`https://api.matsyasathi.ai/webhooks/whatsapp`) is unaffected by the admin moving to `/admin`.

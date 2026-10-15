@@ -625,3 +625,15 @@ model WhatsAppBroadcastRecipient {
   @@index([broadcastId, status])
   @@index([farmerId, sentAt])
 }
+
+// ---------------------------------------------------------------------------
+// Website (matsyasathi.ai)
+// ---------------------------------------------------------------------------
+
+/// Simple named counters for the public website, e.g. key "website-visits".
+/// Only the backend (role SERVICE) touches it, via /site-visits.
+model SiteCounter {
+  key       String   @id
+  value     Int      @default(0)
+  updatedAt DateTime @updatedAt
+}

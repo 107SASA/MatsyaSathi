@@ -28,6 +28,7 @@ import uploadsRouter from './modules/uploads/uploads.routes.js';
 import webhooksRouter from './modules/webhooks/webhooks.routes.js';
 import inboxRouter from './modules/inbox/inbox.routes.js';
 import broadcastsRouter from './modules/broadcasts/broadcasts.routes.js';
+import siteVisitsRouter from './modules/site-visits/site-visits.routes.js';
 
 export function createApp() {
   const app = express();
@@ -111,6 +112,10 @@ export function createApp() {
   // Structured audit trail for every state-changing request (records userId,
   // never phone/email). Registered before routes so its `finish` hook fires.
   app.use(auditLog);
+
+  // Website visitor counter: server-to-server with a shared key, and every call
+  // comes from the website's one IP, so it sits before the per-IP limiters.
+  app.use('/site-visits', siteVisitsRouter);
 
   // Sliding-window rate limits: global, auth, and state-changing routes.
   app.use(globalLimiter);

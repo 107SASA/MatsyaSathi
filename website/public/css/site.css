@@ -699,6 +699,7 @@ code{font-family:var(--f-mono);font-size:.85em;background:var(--surface-2);paddi
 .contact-card dd a{color:#fff}
 .map-ph{margin-top:24px;aspect-ratio:16/10;border-radius:var(--r);display:grid;place-items:center;text-align:center;padding:20px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 10px,transparent 10px 20px),var(--petrol-800);color:var(--on-dark-muted);font-size:.875rem}
 .map-ph svg{width:28px;height:28px;margin:0 auto 8px;color:var(--cyan)}
+.map-embed{display:block;width:100%;margin-top:24px;aspect-ratio:16/10;border:0;border-radius:var(--r);background:var(--surface-2)}
 
 /* ---------- reveal on scroll ---------- */
 .js .reveal{opacity:0;transform:translateY(14px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
