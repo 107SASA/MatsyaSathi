@@ -8,3 +8,6 @@ next-env.d.ts
 
 # Built from ../admin-dashboard by `npm run sync-admin`
 public/admin/
+
+# Local visitor counter used by `npm run dev` when Upstash is not configured
+.visits-dev.json

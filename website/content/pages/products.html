@@ -99,15 +99,18 @@
   </div>
 </header>
 <main id="main">
-<header class="page-hero">
-  <div class="page-hero-bg"><img src="images/hero-aer.jpg" alt=""></div>
+<!-- Product banners (client artwork): the site's standard slideshow (same as Services), auto-advancing.
+     Both images share one shape (1612x640) so the frame never changes height; banner-2-feed.jpg was extended slightly at the top and bottom to match.
+     The heading is for search engines and screen readers only. -->
+<section class="pb-section" aria-label="Product banners">
+  <h1 class="sr">Our products</h1>
   <div class="wrap">
-    <div>
-      <h1>Farm inputs, from our warehouse to your pond</h1>
+    <div class="gal pb-gal" data-gal aria-roledescription="carousel" aria-label="Product banners">
+      <div class="gal-stage"><div class="gal-slide is-on" role="group" aria-roledescription="slide" aria-label="1 of 2"><button class="gal-zoom" type="button" data-lightbox="images/products-banner/banner-1-equipment.jpg" data-group="products-banner" data-caption="Aqua Doctor Solutions products" aria-label="Enlarge: Aqua Doctor Solutions: one shop, one stop solutions for aquaculture. Aerators, solar aerators, water test kits, Biofloc tanks, and medicines, probiotics, water care and breeding hormones."><img src="images/products-banner/banner-1-equipment.jpg" alt="Aqua Doctor Solutions: one shop, one stop solutions for aquaculture. Aerators, solar aerators, water test kits, Biofloc tanks, and medicines, probiotics, water care and breeding hormones."></button></div><div class="gal-slide" role="group" aria-roledescription="slide" aria-label="2 of 2" aria-hidden="true"><button class="gal-zoom" type="button" data-lightbox="images/products-banner/banner-2-feed.jpg" data-group="products-banner" data-caption="Aqua Doctor Solutions products" aria-label="Enlarge: Premium Aqua Feast fish feed: nutrition you can trust. Floating 20/3, 24/4, 28/5 and 32/5, sinking 18/3 and 28/5, and Polycultura 28/5. Pellet sizes 1.5 mm to 3 mm, pack sizes 20 to 40 kg."><img src="images/products-banner/banner-2-feed.jpg" alt="Premium Aqua Feast fish feed: nutrition you can trust. Floating 20/3, 24/4, 28/5 and 32/5, sinking 18/3 and 28/5, and Polycultura 28/5. Pellet sizes 1.5 mm to 3 mm, pack sizes 20 to 40 kg." loading="lazy"></button></div></div>
+      <div class="gal-ctrl"><button class="icon-btn" type="button" data-gal-prev aria-label="Previous"><svg><use href="#i-left"/></svg></button><div class="gal-dots"><button type="button" aria-label="Show 1 of 2" aria-current="true"></button><button type="button" aria-label="Show 2 of 2"></button></div><span class="gal-count" aria-live="polite">1 / 2</span><button class="icon-btn" type="button" data-gal-next aria-label="Next"><svg><use href="#i-right"/></svg></button></div>
     </div>
-    <p class="lede">Aqua equipment and machinery, feed and seed, Biofloc accessories, fish medicines and hormones, and water testing kits. Not sure what your pond needs? Ask our team before you buy.</p>
   </div>
-</header>
+</section>
 
 <!-- ================= PRODUCT CATALOGUE (TradeIndia-style: categories left, search on top, card grid, detail view) ================= -->
 <section class="section cat-page" aria-labelledby="cat-h">

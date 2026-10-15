@@ -318,22 +318,43 @@
     lcPlay();
   }
 
-  /* ---------- footer: visitor counter ---------- */
-  var visitsEl = $("[data-visits]");
-  if (visitsEl && VISITOR_API && /^https?:$/.test(location.protocol) && window.fetch) {
-    var counted = false;
+  /* ---------- visitor counter: footer line + live box in the home key numbers ---------- */
+  var visitsEl = $("[data-visits]"), factsGrid = $(".facts-section .facts");
+  if ((visitsEl || factsGrid) && VISITOR_API && /^https?:$/.test(location.protocol) && window.fetch) {
+    var counted = false, liveNum = null, POLL_MS = 30000;
     try { counted = sessionStorage.getItem("ads-visit-counted") === "1"; } catch (err) {}
+    function showVisits(n) {
+      var txt = n.toLocaleString("en-IN");
+      if (visitsEl) { $("[data-visits-count]", visitsEl).textContent = txt; visitsEl.hidden = false; }
+      if (factsGrid && !liveNum) {
+        var box = document.createElement("div");
+        box.className = "fact fact-visits";
+        box.innerHTML = '<span class="num" aria-live="polite"></span><span>Website visitors so far</span><span class="fact-live">Live</span>';
+        factsGrid.appendChild(box);
+        liveNum = $(".num", box);
+      }
+      if (liveNum) liveNum.textContent = txt;
+    }
+    function loadVisits(method) {
+      return fetch(VISITOR_API, { method: method, headers: { Accept: "application/json" }, cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error("visits " + r.status); return r.json(); })
+        .then(function (d) {
+          var n = Number(d && d.total);
+          if (!(n > 0)) throw new Error("no visits"); // stay hidden: never show "0"
+          showVisits(n);
+          return true;
+        });
+    }
     // the first page view of a browser session counts the visit; later pages only read the total
-    fetch(VISITOR_API, { method: counted ? "GET" : "POST", headers: { Accept: "application/json" }, cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw new Error("visits " + r.status); return r.json(); })
-      .then(function (d) {
-        var n = Number(d && d.total);
-        if (!(n > 0)) return; // stay hidden: never show "0"
+    loadVisits(counted ? "GET" : "POST")
+      .then(function () {
         if (!counted) { try { sessionStorage.setItem("ads-visit-counted", "1"); } catch (err) {} }
-        $("[data-visits-count]", visitsEl).textContent = n.toLocaleString("en-IN");
-        visitsEl.hidden = false;
+        // keep the home figure live while the tab is open and visible
+        if (liveNum) setInterval(function () {
+          if (!document.hidden) loadVisits("GET").catch(function () {});
+        }, POLL_MS);
       })
-      .catch(function () { /* API missing or failing: the line stays hidden */ });
+      .catch(function () { /* API missing or failing: nothing is shown */ });
   }
 
   /* ---------- lightbox (awards, gallery, press) ---------- */

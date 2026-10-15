@@ -84,9 +84,11 @@ function rawInner(source: string, el: HTMLElement): string {
 }
 
 const bodyCache = new Map<string, ReactElement[]>();
+// In dev, re-read every request so `npm run import-design` shows up without a restart.
+const CACHE_BODIES = process.env.NODE_ENV === 'production';
 
 export function pageBody(slug: string): ReactElement[] {
-  const cached = bodyCache.get(slug);
+  const cached = CACHE_BODIES ? bodyCache.get(slug) : undefined;
   if (cached) return cached;
 
   const source = fs.readFileSync(path.join(CONTENT_DIR, `${slug}.html`), 'utf8');
@@ -107,7 +109,14 @@ export function pageBody(slug: string): ReactElement[] {
     const tag = el.rawTagName.toLowerCase();
     const inner = rawInner(source, el);
     const props: Record<string, unknown> = { key: i, ...reactProps(el) };
-    if (inner) props.dangerouslySetInnerHTML = { __html: inner };
+    if (inner) {
+      props.dangerouslySetInnerHTML = { __html: inner };
+      // The browser's re-serialised innerHTML never matches the source string
+      // byte-for-byte (entities, void tags), and site.js edits these blocks
+      // before hydration; React never patches inner HTML anyway, so the dev
+      // warning is noise.
+      props.suppressHydrationWarning = true;
+    }
     out.push(createElement(tag, props));
   });
 
