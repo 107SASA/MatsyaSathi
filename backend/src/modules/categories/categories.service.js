@@ -82,7 +82,9 @@ export async function deleteCategory(id) {
     await prisma.category.delete({ where: { id } });
   } catch (err) {
     if (err.code === 'P2025') throw notFound('Category not found.');
-    if (err.code === 'P2003') {
+    // PostgreSQL 18 reports ON DELETE RESTRICT as SQLSTATE 23001, which Prisma
+    // does not map to P2003 (older versions used 23503 -> P2003).
+    if (err.code === 'P2003' || /\b23001\b|violates RESTRICT setting/.test(err.message ?? '')) {
       throw conflict(
         'Category is still referenced by doctors, tutorials or enquiries.',
       );

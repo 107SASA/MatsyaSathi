@@ -1,4 +1,5 @@
 import { prisma } from '../../db/prisma.js';
+import { runWithRlsContext } from '../../db/rlsContext.js';
 import { logger } from '../../config/logger.js';
 import { notFound } from '../../lib/httpError.js';
 import { toSkipTake, paginated } from '../../lib/pagination.js';
@@ -10,9 +11,14 @@ import { toSkipTake, paginated } from '../../lib/pagination.js';
  */
 export async function notifyAdmins({ type, title, body, linkPath = null, entityId = null }) {
   try {
-    return await prisma.adminAlert.create({
-      data: { type, title, body, linkPath, entityId },
-    });
+    // Written as SERVICE: alerts are server-generated (often during a farmer's
+    // request), and a farmer may insert but not read AdminAlert under RLS,
+    // which fails INSERT ... RETURNING.
+    return await runWithRlsContext({ role: 'SERVICE' }, async () =>
+      prisma.adminAlert.create({
+        data: { type, title, body, linkPath, entityId },
+      }),
+    );
   } catch (err) {
     logger.warn('admin_alerts.create_failed', { type, err: err.message });
     return null;

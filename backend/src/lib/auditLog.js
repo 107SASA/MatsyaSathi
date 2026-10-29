@@ -1,4 +1,5 @@
 import { prisma } from '../db/prisma.js';
+import { runWithRlsContext } from '../db/rlsContext.js';
 import { logger } from '../config/logger.js';
 import { safeUserId } from '../middleware/requestContext.js';
 
@@ -20,17 +21,21 @@ export async function recordAudit({
   ip = null,
 }) {
   try {
-    await prisma.auditLog.create({
-      data: {
-        actorId,
-        actorRole,
-        action,
-        entityType,
-        entityId,
-        summary,
-        requestId,
-        ip,
-      },
+    // Written as SERVICE: audit rows are server-generated, and under RLS a
+    // farmer may insert but not read AuditLog, which fails INSERT ... RETURNING.
+    await runWithRlsContext({ role: 'SERVICE' }, async () => {
+      await prisma.auditLog.create({
+        data: {
+          actorId,
+          actorRole,
+          action,
+          entityType,
+          entityId,
+          summary,
+          requestId,
+          ip,
+        },
+      });
     });
   } catch (err) {
     logger.error('audit_log.insert_failed', {

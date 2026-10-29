@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import { validate, emptyBodySchema } from '../../lib/validate.js';
-import { authGuard, requireAdmin, requireRole } from '../../middleware/auth.js';
+import { authGuard, requireAdmin, requirePermission, requireRole } from '../../middleware/auth.js';
 import { ROLES } from '../auth/tokens.js';
 import {
   listTutorialsQuery,
@@ -30,6 +30,7 @@ router.post(
   '/',
   authGuard,
   requireAdmin,
+  requirePermission('tutorials'),
   validate(createTutorialSchema),
   controller.create,
 );
@@ -38,6 +39,7 @@ router.patch(
   '/:id',
   authGuard,
   requireAdmin,
+  requirePermission('tutorials'),
   validate(tutorialIdParam, 'params'),
   validate(updateTutorialSchema),
   controller.update,
@@ -47,6 +49,7 @@ router.delete(
   '/:id',
   authGuard,
   requireAdmin,
+  requirePermission('tutorials'),
   validate(tutorialIdParam, 'params'),
   validate(emptyBodySchema),
   controller.remove,

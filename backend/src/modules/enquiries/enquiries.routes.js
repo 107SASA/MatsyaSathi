@@ -4,7 +4,7 @@ import multer from 'multer';
 import { config } from '../../config/env.js';
 import { validate } from '../../lib/validate.js';
 import { badRequest } from '../../lib/httpError.js';
-import { authGuard, requireRole, requireAdmin } from '../../middleware/auth.js';
+import { authGuard, requireRole, requireAdmin, requirePermission } from '../../middleware/auth.js';
 import { ROLES } from '../auth/tokens.js';
 import {
   createEnquirySchema,
@@ -71,6 +71,7 @@ router.post(
   '/:id/prescription',
   authGuard,
   requireAdmin,
+  requirePermission('enquiries'),
   validate(enquiryIdParam, 'params'),
   singleFile,
   controller.prescription,
@@ -80,6 +81,7 @@ router.patch(
   '/:id',
   authGuard,
   requireAdmin,
+  requirePermission('enquiries'),
   validate(enquiryIdParam, 'params'),
   validate(updateEnquirySchema),
   controller.update,
@@ -90,6 +92,7 @@ router.get(
   '/',
   authGuard,
   requireAdmin,
+  requirePermission('enquiries'),
   validate(listEnquiriesQuery, 'query'),
   controller.list,
 );

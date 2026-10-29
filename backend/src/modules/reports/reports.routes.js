@@ -16,10 +16,12 @@ const router = Router();
 // every admin; the remaining endpoints require the Reports module.
 router.use(authGuard, requireAdmin);
 
-router.get('/overview', controller.overview);
+// The dashboard home shows the overview and the enquiry trend too.
+router.get('/overview', requirePermission('dashboard', 'reports'), controller.overview);
 
 router.get(
   '/enquiries-trend',
+  requirePermission('dashboard', 'reports'),
   validate(enquiriesTrendQuery, 'query'),
   controller.enquiriesTrend,
 );

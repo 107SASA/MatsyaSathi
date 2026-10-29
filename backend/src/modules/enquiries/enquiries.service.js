@@ -1,4 +1,5 @@
 import { prisma } from '../../db/prisma.js';
+import { runWithRlsContext } from '../../db/rlsContext.js';
 import { badRequest, forbidden, notFound } from '../../lib/httpError.js';
 import { toDirectImageUrl } from '../../lib/imageUrl.js';
 import { toSkipTake, paginated } from '../../lib/pagination.js';
@@ -201,14 +202,18 @@ export async function listMyEnquiries(user, { page, pageSize }) {
   return paginated(items.map(serialize), total, { page, pageSize });
 }
 
+// Runs as SERVICE: the average spans every farmer's ratings and the Doctor row
+// is admin-writable, neither of which the rating farmer's RLS claims allow.
 async function refreshDoctorRating(doctorId) {
-  const agg = await prisma.enquiry.aggregate({
-    where: { doctorId, rating: { not: null } },
-    _avg: { rating: true },
-  });
-  await prisma.doctor.update({
-    where: { id: doctorId },
-    data: { rating: agg._avg.rating ?? 0 },
+  await runWithRlsContext({ role: 'SERVICE' }, async () => {
+    const agg = await prisma.enquiry.aggregate({
+      where: { doctorId, rating: { not: null } },
+      _avg: { rating: true },
+    });
+    await prisma.doctor.update({
+      where: { id: doctorId },
+      data: { rating: agg._avg.rating ?? 0 },
+    });
   });
 }
 

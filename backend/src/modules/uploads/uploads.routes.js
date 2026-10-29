@@ -3,7 +3,7 @@ import multer from 'multer';
 
 import { config } from '../../config/env.js';
 import { badRequest } from '../../lib/httpError.js';
-import { authGuard, requireAdmin, requireRole } from '../../middleware/auth.js';
+import { authGuard, requireAdmin, requirePermission, requireRole } from '../../middleware/auth.js';
 import { ROLES } from '../auth/tokens.js';
 import * as controller from './uploads.controller.js';
 
@@ -38,6 +38,7 @@ router.post(
   '/doctor-photo',
   authGuard,
   requireAdmin,
+  requirePermission('doctors'),
   singleImage,
   controller.doctorPhoto,
 );
@@ -46,6 +47,7 @@ router.post(
   '/tutorial-pdf',
   authGuard,
   requireAdmin,
+  requirePermission('tutorials'),
   singleImage,
   controller.tutorialPdf,
 );

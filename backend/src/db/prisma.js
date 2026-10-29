@@ -1,15 +1,11 @@
 import { PrismaClient } from '@prisma/client';
 
 import { config } from '../config/env.js';
-import { applyRls, getRlsStore } from './rlsContext.js';
+import { applyRls, getRlsStore, runNestedRls } from './rlsContext.js';
 
 const globalForPrisma = globalThis;
 
 const TX_OPTIONS = { timeout: 20_000, maxWait: 10_000 };
-
-function delegateName(model) {
-  return model.charAt(0).toLowerCase() + model.slice(1);
-}
 
 function createClient() {
   const base =
@@ -22,30 +18,40 @@ function createClient() {
     globalForPrisma.__matsyaPrismaBase = base;
   }
 
+  // The "nested" flag is scoped to this transaction's async context (see
+  // runNestedRls). Setting it on the shared request store made concurrent
+  // queries of the same request (Promise.all) skip the RLS transaction and
+  // run with no claims.
   async function runRlsTransaction(fn, options = {}) {
     const store = getRlsStore();
-    const prev = store.nested;
-    store.nested = true;
-    try {
-      return await base.$transaction(async (tx) => {
-        await applyRls(tx, store);
-        return fn(tx);
-      }, { ...TX_OPTIONS, ...options });
-    } finally {
-      store.nested = prev;
-    }
+    return base.$transaction(async (tx) => {
+      await applyRls(tx, store);
+      return runNestedRls(store, () => fn(tx));
+    }, { ...TX_OPTIONS, ...options });
   }
+
+  // A single model call runs as a *batch* transaction [SET LOCAL claims,
+  // query]: the engine sends BEGIN / set_config / query / COMMIT in one go,
+  // so the pooled connection is held only for the SQL itself and each call
+  // carries its own claims (safe under Promise.all). Explicit
+  // prisma.$transaction(fn) keeps the interactive path above.
+  const claims = (store) => base.$executeRaw`
+    SELECT
+      set_config('app.role', ${String(store.role || 'ANON')}, true),
+      set_config('app.user_id', ${String(store.userId ?? '')}, true),
+      set_config('app.farmer_id', ${String(store.farmerId ?? '')}, true),
+      set_config('app.phone', ${String(store.phone ?? '')}, true),
+      set_config('app.login_user_id', ${String(store.loginUserId ?? '')}, true)
+  `;
 
   const extended = base.$extends({
     query: {
       $allModels: {
-        async $allOperations({ model, operation, args, query }) {
+        async $allOperations({ args, query }) {
           const store = getRlsStore();
           if (store.nested) return query(args);
-          return runRlsTransaction((tx) => {
-            const delegate = tx[delegateName(model)];
-            return delegate[operation](args);
-          });
+          const [, result] = await base.$transaction([claims(store), query(args)]);
+          return result;
         },
       },
     },

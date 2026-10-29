@@ -58,6 +58,15 @@ export const mutationLimiter = rateLimit({
   message: json('Too many changes, please try again later.'),
 });
 
+// One bucket per physical number: "+919876543210", "919876543210" and
+// "9876543210" all reach the same handset, so they share one OTP budget.
+// Only the rate-limit key is normalised; stored numbers are untouched.
+const phoneKey = (req) => {
+  const digits = String(req.body?.phone ?? '').replace(/\D/g, '');
+  if (!digits) return req.ip;
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+};
+
 // OTP requests are throttled per phone number: max 5 per 15 minutes.
 // Mount AFTER the body has been validated/normalised so `req.body.phone` is the
 // canonical form; falls back to IP if the phone is somehow absent.
@@ -65,7 +74,7 @@ export const otpRequestLimiter = rateLimit({
   ...sliding,
   max: 5,
   store: slidingStore('otp:'),
-  keyGenerator: (req) => `otp:${req.body?.phone ?? req.ip}`,
+  keyGenerator: (req) => `otp:${phoneKey(req)}`,
   message: json(
     'Too many OTP requests for this number. Try again in a few minutes.',
   ),
@@ -77,7 +86,7 @@ export const otpVerifyLimiter = rateLimit({
   ...sliding,
   max: 10,
   store: slidingStore('otp-verify:'),
-  keyGenerator: (req) => `otp-verify:${req.body?.phone ?? req.ip}`,
+  keyGenerator: (req) => `otp-verify:${phoneKey(req)}`,
   message: json(
     'Too many verification attempts. Try again in a few minutes.',
   ),

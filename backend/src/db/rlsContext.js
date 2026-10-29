@@ -46,6 +46,15 @@ export function runWithRlsContext(ctx, fn) {
   return als.run({ ...blankStore(), ...ctx }, fn);
 }
 
+/**
+ * Run `fn` with the same claims but flagged as already inside an RLS
+ * transaction. The flag lives on a per-call copy, so concurrent queries of
+ * the same request (Promise.all) are not affected by it.
+ */
+export function runNestedRls(store, fn) {
+  return als.run({ ...store, nested: true }, fn);
+}
+
 function asText(value) {
   return value == null ? '' : String(value);
 }

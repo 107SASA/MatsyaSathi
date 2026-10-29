@@ -75,7 +75,10 @@ export function createApp() {
         if (!origin || config.allowedOrigins.includes(origin)) {
           return callback(null, true);
         }
-        return callback(new Error(`Origin not allowed by CORS: ${origin}`));
+        // Still rejected, but as a 403 rather than a 500 server error.
+        const err = new Error(`Origin not allowed by CORS: ${origin}`);
+        err.status = 403;
+        return callback(err);
       },
       credentials: true,
     }),
@@ -102,9 +105,11 @@ export function createApp() {
   // HTTP access logging -> winston -> rotating file. The custom `:id` token is
   // the request id set by the `requestId` middleware above.
   morgan.token('id', (req) => req.id);
+  // Path only: query strings carry search terms such as farmer phone numbers.
+  morgan.token('path', (req) => (req.originalUrl || req.url || '').split('?')[0]);
   app.use(
     morgan(
-      ':id :remote-addr ":method :url" :status :res[content-length] :response-time ms ":user-agent"',
+      ':id :remote-addr ":method :path" :status :res[content-length] :response-time ms ":user-agent"',
       { stream: morganStream },
     ),
   );
@@ -116,6 +121,15 @@ export function createApp() {
   // Website visitor counter: server-to-server with a shared key, and every call
   // comes from the website's one IP, so it sits before the per-IP limiters.
   app.use('/site-visits', siteVisitsRouter);
+
+  // A NUL byte in the URL can never be a valid id or search term, and
+  // PostgreSQL rejects it with an error (500). Answer 400 up front instead.
+  app.use((req, res, next) => {
+    if (/%00|\0/.test(req.originalUrl || '')) {
+      return res.status(400).json({ error: { message: 'Invalid characters in URL.', requestId: req.id } });
+    }
+    return next();
+  });
 
   // Sliding-window rate limits: global, auth, and state-changing routes.
   app.use(globalLimiter);

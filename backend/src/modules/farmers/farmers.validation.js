@@ -88,3 +88,17 @@ export const pushTokenSchema = z
 export const farmerIdParam = z.object({ id: z.string().min(1) }).strict();
 
 export const blockFarmerSchema = z.object({ blocked: z.boolean() }).strict();
+
+// POST /farmers/contacts/import (multipart: file + these text fields).
+export const importRosterSchema = z
+  .object({
+    // Preview first: "true" only reports what would happen.
+    dryRun: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
+    source: z.string().trim().min(1).max(120).optional(),
+  })
+  .strict();
+
+// GET /farmers/export?type=farmers|contacts
+export const exportFarmersQuery = z
+  .object({ type: z.enum(['farmers', 'contacts']).default('farmers') })
+  .strict();

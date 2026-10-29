@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
+import { useAuth } from '../auth/AuthContext.jsx';
 import { api } from '../lib/api.js';
 import { useList } from '../hooks/useList.js';
 import { getApiErrorMessage } from '../lib/apiError.js';
@@ -14,6 +15,7 @@ import Icon from '../components/Icon.jsx';
 import ListControls from '../components/ListControls.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import Pagination from '../components/Pagination.jsx';
+import RosterImportModal from '../components/RosterImportModal.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { SelectField, TextField } from '../components/fields.jsx';
 import { ErrorState } from '../components/states.jsx';
@@ -101,6 +103,33 @@ export default function FarmersPage() {
     if (next === 'pre-registered') sp.set('tab', 'pre-registered');
     else sp.delete('tab');
     setSearchParams(sp, { replace: true });
+  };
+
+  // CSV import (any admin with Farmer Management) / export (Super Admin only,
+  // enforced by the API too: a full export is every farmer's personal data).
+  const { user } = useAuth();
+  const canExport = user?.role === 'SUPER_ADMIN';
+  const [importOpen, setImportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
+
+  const exportCsv = async () => {
+    setExporting(true);
+    setExportError('');
+    try {
+      const type = tab === 'pre-registered' ? 'contacts' : 'farmers';
+      const { data } = await api.get('/farmers/export', { params: { type }, responseType: 'blob' });
+      const url = URL.createObjectURL(data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `matsya-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setExportError(getApiErrorMessage(err));
+    } finally {
+      setExporting(false);
+    }
   };
 
   const [detail, setDetail] = useState(null); // { loading, data, error }
@@ -214,6 +243,30 @@ export default function FarmersPage() {
             ? 'Pre-registered farmers added from a roster. They still register themselves in the app — their name is pre-filled, and they move to Registered once onboarding is complete.'
             : 'Registered aquaculture farmers. Profiles are self-service; admins can review and block accounts.'
         }
+      >
+        <Button variant="secondary" icon="upload_file" onClick={() => setImportOpen(true)}>
+          Import CSV
+        </Button>
+        {canExport && (
+          <Button variant="secondary" icon="download" busy={exporting} onClick={exportCsv}>
+            Export CSV
+          </Button>
+        )}
+      </PageHeader>
+
+      {exportError && (
+        <p className="mb-md rounded-lg bg-error-container px-3 py-2 text-body-md text-on-error-container">
+          {exportError}
+        </p>
+      )}
+
+      <RosterImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={() => {
+          if (tab === 'pre-registered') contacts.refetch();
+          else switchTab('pre-registered');
+        }}
       />
 
       <div className="mb-md flex w-fit gap-1 rounded-full bg-surface-container p-1">

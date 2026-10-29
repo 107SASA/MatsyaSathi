@@ -89,18 +89,22 @@ export async function requestOtp(phone) {
   // previous still-valid code.
   const issued = await issueOtp(phone);
 
-  await prisma.otpCode.updateMany({
-    where: { phone, consumedAt: null },
-    data: { consumedAt: new Date() },
-  });
-
-  await prisma.otpCode.create({
-    data: {
-      phone,
-      codeHash: issued.codeHash,
-      verificationId: issued.verificationId,
-      expiresAt: issued.expiresAt,
-    },
+  // One transaction, serialised per number, so parallel requests can't leave
+  // several live codes behind (retire old + store new is atomic).
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`otp:${phone}`}))`;
+    await tx.otpCode.updateMany({
+      where: { phone, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
+    await tx.otpCode.create({
+      data: {
+        phone,
+        codeHash: issued.codeHash,
+        verificationId: issued.verificationId,
+        expiresAt: issued.expiresAt,
+      },
+    });
   });
 
   return { message: 'If the number is valid, an OTP has been sent.' };
@@ -284,6 +288,14 @@ export async function refreshTokens(payload) {
       email: admin.email ?? undefined,
       permissions: effectivePermissions(admin),
     });
+  }
+
+  // A farmer whose account was deleted (by an admin, or self-service) must not
+  // keep minting 30-day sessions. Tokens issued before onboarding carry no
+  // farmerId and are unaffected; blocked farmers keep their read-only access.
+  if (payload.role === ROLES.FARMER && payload.farmerId) {
+    const farmer = await prisma.farmer.findUnique({ where: { id: payload.farmerId }, select: { id: true } });
+    if (!farmer) throw unauthorized('This account no longer exists. Please sign in again.');
   }
 
   const claims = {

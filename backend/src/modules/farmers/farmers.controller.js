@@ -2,6 +2,8 @@ import { asyncHandler } from '../../lib/asyncHandler.js';
 import { auditFromReq } from '../../lib/auditLog.js';
 import * as farmers from './farmers.service.js';
 import { deleteOwnAccount } from './accountDeletion.js';
+import { exportCsv, importRoster } from './farmers.roster.js';
+import { badRequest } from '../../lib/httpError.js';
 
 // --- Farmer self-service (acting user always comes from req.user) ----------
 export const getMe = asyncHandler(async (req, res) => {
@@ -58,4 +60,30 @@ export const remove = asyncHandler(async (req, res) => {
   await farmers.deleteFarmer(req.params.id);
   await auditFromReq(req, { action: 'DELETE', entityType: 'Farmer', entityId: req.params.id });
   res.status(204).end();
+});
+
+// --- Admin: roster import / CSV export -----------------------------------
+export const importContacts = asyncHandler(async (req, res) => {
+  if (!req.file) throw badRequest('Attach a CSV file in the "file" field.');
+  const source = req.body.source ?? `admin import ${new Date().toISOString().slice(0, 10)}`;
+  const summary = await importRoster({ text: req.file.buffer.toString('utf8'), source, dryRun: req.body.dryRun });
+  if (!summary.dryRun) {
+    await auditFromReq(req, {
+      action: 'CREATE',
+      entityType: 'FarmerContact',
+      summary: `roster import: ${summary.created} added, ${summary.alreadyInRoster} already present, ${summary.skipped} skipped`,
+    });
+  }
+  res.json(summary);
+});
+
+export const exportFarmers = asyncHandler(async (req, res) => {
+  const { type } = req.query;
+  const csv = await exportCsv(type);
+  await auditFromReq(req, { action: 'EXPORT', entityType: type === 'contacts' ? 'FarmerContact' : 'Farmer', summary: 'csv export' });
+  const stamp = new Date().toISOString().slice(0, 10);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="matsya-${type}-${stamp}.csv"`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(csv);
 });

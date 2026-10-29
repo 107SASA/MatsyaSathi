@@ -21,62 +21,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { prisma } from '../src/db/prisma.js';
-
-const NAME_KEYS = ['name', 'farmername', 'fullname'];
-const PHONE_KEYS = ['mobilenumber', 'mobile', 'phone', 'phonenumber', 'contact', 'contactnumber'];
-
-const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
-
-/** The app sends "+91" + 10 digits and looks farmers up by exact match. */
-function normalisePhone(raw) {
-  // Excel often turns a phone column into a number: 9876543210 or 9.87654e9.
-  let cleaned = String(raw ?? '').trim();
-  if (/e\+?\d+$/i.test(cleaned)) cleaned = Number(cleaned).toFixed(0);
-  cleaned = cleaned.replace(/[\s\-()]/g, '');
-  const digits = cleaned.replace(/^\+/, '');
-  if (!/^\d+$/.test(digits)) return null;
-  if (digits.length === 10) return `+91${digits}`;
-  if (digits.length === 11 && digits.startsWith('0')) return `+91${digits.slice(1)}`;
-  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
-  if (!/^[1-9]\d{7,14}$/.test(digits)) return null;
-  return `+${digits}`;
-}
-
-/** Minimal RFC4180-ish parser: quoted fields, embedded commas/quotes. */
-function parseCsv(text) {
-  const rows = [];
-  let row = [];
-  let field = '';
-  let quoted = false;
-
-  for (let i = 0; i < text.length; i += 1) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"') {
-        if (text[i + 1] === '"') {
-          field += '"';
-          i += 1;
-        } else quoted = false;
-      } else field += c;
-      continue;
-    }
-    if (c === '"') quoted = true;
-    else if (c === ',') {
-      row.push(field);
-      field = '';
-    } else if (c === '\n') {
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = '';
-    } else if (c !== '\r') field += c;
-  }
-  if (field !== '' || row.length) {
-    row.push(field);
-    rows.push(row);
-  }
-  return rows.filter((r) => r.some((v) => String(v).trim() !== ''));
-}
+import { maskPhone, norm, parseCsv, pickRows as pick, validateRows } from '../src/lib/rosterCsv.js';
 
 /** -> [{ name, phone, rowNo }] straight from the sheet, unvalidated. */
 async function readRows(file, sheetName) {
@@ -115,27 +60,6 @@ async function readRows(file, sheetName) {
   return pick(grid[0], grid.slice(1));
 }
 
-function pick(header, body) {
-  const keys = header.map(norm);
-  const nameAt = keys.findIndex((k) => NAME_KEYS.includes(k));
-  const phoneAt = keys.findIndex((k) => PHONE_KEYS.includes(k));
-
-  if (nameAt === -1 || phoneAt === -1) {
-    return {
-      error:
-        `Could not find the required columns. Found: ${header.join(' | ')}\n` +
-        '  Expected a "Name" column and a "Mobile Number" column.',
-    };
-  }
-  return {
-    rows: body.map((cells, i) => ({
-      name: String(cells[nameAt] ?? '').trim(),
-      phone: cells[phoneAt],
-      rowNo: i + 2,
-    })),
-  };
-}
-
 async function main() {
   const argv = process.argv.slice(2);
   const file = argv.find((a) => !a.startsWith('--'));
@@ -163,28 +87,8 @@ async function main() {
     process.exit(1);
   }
 
-  const valid = [];
-  const skipped = [];
-  const seen = new Map();
-
-  for (const { name, phone, rowNo } of read.rows) {
-    if (!name && !phone) continue; // trailing blank row
-    const e164 = normalisePhone(phone);
-    if (!name) {
-      skipped.push(`row ${rowNo}: missing name`);
-      continue;
-    }
-    if (!e164) {
-      skipped.push(`row ${rowNo}: "${phone}" is not a usable mobile number`);
-      continue;
-    }
-    if (seen.has(e164)) {
-      skipped.push(`row ${rowNo}: duplicate of row ${seen.get(e164)} (${e164})`);
-      continue;
-    }
-    seen.set(e164, rowNo);
-    valid.push({ name, phone: e164 });
-  }
+  const { valid, skipped: skippedRows } = validateRows(read.rows);
+  const skipped = skippedRows.map((r) => `row ${r.row}: ${r.reason}`);
 
   console.log(`Read ${read.rows.length} row(s): ${valid.length} valid, ${skipped.length} skipped.`);
   if (skipped.length) {
@@ -199,7 +103,7 @@ async function main() {
 
   if (dryRun) {
     console.log('\nFirst 10 that would be imported:');
-    for (const c of valid.slice(0, 10)) console.log(`  ${c.phone}  ${c.name}`);
+    for (const c of valid.slice(0, 10)) console.log(`  ${maskPhone(c.phone)}  ${c.name.slice(0, 1)}***`);
     console.log('\nDry run — nothing written.');
     return;
   }

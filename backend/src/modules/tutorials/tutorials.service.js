@@ -111,16 +111,23 @@ export async function recordTutorialView(user, tutorialId) {
     return { ok: true, views: tutorial.views };
   }
 
-  const [, updated] = await prisma.$transaction([
-    prisma.tutorialView.create({ data: { farmerId: farmer.id, tutorialId } }),
-    prisma.tutorial.update({
-      where: { id: tutorialId },
-      data: { views: { increment: 1 } },
-      select: { views: true },
-    }),
-  ]);
-
-  return { ok: true, views: updated.views };
+  try {
+    const [, updated] = await prisma.$transaction([
+      prisma.tutorialView.create({ data: { farmerId: farmer.id, tutorialId } }),
+      prisma.tutorial.update({
+        where: { id: tutorialId },
+        data: { views: { increment: 1 } },
+        select: { views: true },
+      }),
+    ]);
+    return { ok: true, views: updated.views };
+  } catch (err) {
+    // The same farmer opened the lesson twice at once: the other request
+    // already counted this view (the whole batch rolled back here).
+    if (err.code !== 'P2002') throw err;
+    const current = await prisma.tutorial.findUnique({ where: { id: tutorialId }, select: { views: true } });
+    return { ok: true, views: current?.views ?? tutorial.views };
+  }
 }
 
 function kindLabel(resources) {

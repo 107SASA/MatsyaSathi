@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import { validate, emptyBodySchema } from '../../lib/validate.js';
-import { authGuard, requireAdmin, requireRole } from '../../middleware/auth.js';
+import { authGuard, requireAdmin, requirePermission, requireRole } from '../../middleware/auth.js';
 import { ROLES } from '../auth/tokens.js';
 import {
   listNotificationsQuery,
@@ -39,7 +39,7 @@ router.post(
 // ---------------------------------------------------------------------------
 // Admin — compose / broadcast / sent-history (SUPER_ADMIN + SUPPORT_STAFF).
 // ---------------------------------------------------------------------------
-router.use(authGuard, requireAdmin);
+router.use(authGuard, requireAdmin, requirePermission('notifications'));
 
 router.get('/', validate(listNotificationsQuery, 'query'), controller.list);
 

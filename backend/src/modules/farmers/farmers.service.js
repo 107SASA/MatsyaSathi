@@ -1,4 +1,5 @@
 import { prisma } from '../../db/prisma.js';
+import { runWithRlsContext } from '../../db/rlsContext.js';
 import { logger } from '../../config/logger.js';
 import {
   badRequest,
@@ -123,9 +124,14 @@ export async function setOwnPushToken(user, pushToken) {
   }
 
   if (pushToken) {
-    await prisma.farmer.updateMany({
-      where: { pushToken, NOT: { id: farmer.id } },
-      data: { pushToken: null },
+    // The device moved to this farmer, so release the token from whoever had
+    // it. That row belongs to another farmer, which this farmer's RLS claims
+    // cannot see, so the release runs as SERVICE (scoped to this exact token).
+    await runWithRlsContext({ role: 'SERVICE' }, async () => {
+      await prisma.farmer.updateMany({
+        where: { pushToken, NOT: { id: farmer.id } },
+        data: { pushToken: null },
+      });
     });
   }
 

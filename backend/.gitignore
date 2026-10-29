@@ -6,3 +6,7 @@ logs/
 *.log
 coverage/
 dist/
+
+# Real farmer rosters (personal data) - keep out of git; import with scripts/import-farmer-contacts.js
+Farmer_Database*.csv
+*.xlsx

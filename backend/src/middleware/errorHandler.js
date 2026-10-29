@@ -15,7 +15,10 @@ export function notFound(req, res, next) {
 // Centralised error handler. Must keep the 4-arg signature for Express.
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, next) {
-  const status = err.status || err.statusCode || 500;
+  // A unique-constraint race the service did not turn into its own 409
+  // (e.g. the same farmer onboarding twice at once) is a conflict, not a crash.
+  const uniqueRace = !err.status && !err.statusCode && err.code === 'P2002';
+  const status = err.status || err.statusCode || (uniqueRace ? 409 : 500);
 
   const logMeta = {
     requestId: req.id,
@@ -30,10 +33,12 @@ export function errorHandler(err, req, res, next) {
   }
 
   const exposeMessage = status < 500 || !config.isProduction;
+  // Prisma's own text names tables / fields; the log keeps it, the client gets a plain line.
+  const clientMessage = uniqueRace ? 'This record already exists.' : err.message;
 
   const body = {
     error: {
-      message: exposeMessage ? err.message : 'Internal Server Error',
+      message: exposeMessage ? clientMessage : 'Internal Server Error',
       // The request id lets a user quote a failure without exposing internals.
       requestId: req.id,
     },
