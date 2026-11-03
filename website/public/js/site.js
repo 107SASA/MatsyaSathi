@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var WA_NUMBER = "919875402885"; // confirm the WhatsApp number with ADS
-  var MATSYA_APP_URL = "";          // CLIENT TO SUPPLY: APK file path, Play Store or App Store link
+  var MATSYA_APP_URL = "https://play.google.com/store/apps/details?id=in.matsyasathi.farmer"; // Play Store listing
   var VISITOR_API = "/api/visits";  // visitor counter endpoint (Vercel function api/visits.js)
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (s, c) { return (c || document).querySelector(s); };

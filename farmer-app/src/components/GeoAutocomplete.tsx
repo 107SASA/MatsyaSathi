@@ -43,6 +43,9 @@ export function GeoAutocomplete({
     !loading &&
     (value.trim().length > 0 || suggestions.length <= 12);
   const noHits = showList && shown.length === 0 && value.trim().length > 0;
+  // While the farmer is typing, the live list / "no match" hint is the feedback;
+  // the submit-time error comes back once the field loses focus.
+  const fieldError = open && !disabled ? undefined : error;
 
   return (
     <View className="z-10">
@@ -56,7 +59,7 @@ export function GeoAutocomplete({
         icon={icon}
         placeholder={placeholder}
         helper={helper}
-        error={error}
+        error={fieldError}
         editable={!disabled}
         autoCorrect={false}
         autoCapitalize="words"

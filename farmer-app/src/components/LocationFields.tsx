@@ -154,6 +154,8 @@ function VillageSuggest({
   const debounced = useDebouncedValue(value, 280);
   const [items, setItems] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  // Treat the debounce gap as loading so "no match" never flashes before the search runs.
+  const pending = enabled && value.trim() !== debounced.trim() && value.trim().length >= 2;
 
   useEffect(() => {
     if (!enabled) {
@@ -204,7 +206,7 @@ function VillageSuggest({
       placeholder={enabled ? "Start typing your village" : "Select a district first"}
       disabled={!enabled}
       error={error}
-      loading={loading}
+      loading={loading || pending}
       emptyMessage="No matching village in this district. Pick one from the list."
     />
   );
