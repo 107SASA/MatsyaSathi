@@ -82,3 +82,45 @@ No WebGL/canvas, no raw HTML/CSS, no `setTimeout` fake logic — `TextInput`,
 
 `tsc --noEmit`, `expo-doctor` (21/21), `expo export` (bundles clean). Not yet run
 on a device/simulator in this environment.
+
+## iOS release (App Store)
+
+The app is the same code on iOS and Android; `app.json` already has the iOS
+bundle id (`in.matsyasathi.farmer`), photo-library permission text, no camera /
+microphone permissions (not used), HTTPS-only networking (`NSAllowsLocalNetworking`
+keeps local dev on a simulator working), and `ITSAppUsesNonExemptEncryption: false`
+so no export-compliance question per upload. iPhone only (`supportsTablet: false`),
+so App Store Connect needs iPhone screenshots only.
+
+Needs an **Apple Developer Program** membership (organisation or individual).
+
+```bash
+cd farmer-app
+npm install
+npx eas-cli login                                   # the Expo account that owns matsyasathis-team
+npx eas-cli build -p ios --profile production       # asks for your Apple ID once; EAS creates the
+                                                    # certificate, provisioning profile and the
+                                                    # push-notification (APNs) key for you — say yes
+npx eas-cli submit -p ios --latest                  # uploads to App Store Connect / TestFlight; creates
+                                                    # the App Store app record on first run
+```
+
+Then in **App Store Connect**:
+
+1. **TestFlight** — install on a real iPhone and check: OTP login, profile setup,
+   profile photo upload, a push notification from the admin dashboard, and the
+   WhatsApp enquiry (with and without WhatsApp installed).
+2. **App information** — category *Business* or *Productivity*, privacy policy URL
+   `https://matsyasathi.ai/privacy-policy`.
+3. **App Privacy** — data collected: name, phone number, coarse location (state /
+   district / village typed by the user), photos (profile picture, optional);
+   all linked to the user, used for app functionality, not for tracking.
+4. **Screenshots** — 6.9" iPhone (1320 × 2868) at minimum.
+5. **App Review information** — a demo login. Set `REVIEW_LOGIN_PHONE` and
+   `REVIEW_LOGIN_OTP` in the droplet's `backend/.env`, run `npm run review-account`
+   in `backend/`, restart the backend, and give the reviewer that phone number
+   and fixed OTP (the same account Google Play review uses).
+6. Submit for review (usually 1–3 days).
+
+Later releases: bump `expo.version` in `app.json` for a user-visible version,
+then the same `build` + `submit` commands (`autoIncrement` raises the build number).

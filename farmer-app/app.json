@@ -9,15 +9,15 @@
     "userInterfaceStyle": "light",
     "primaryColor": "#006971",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "in.matsyasathi.farmer",
       "infoPlist": {
         "LSApplicationQueriesSchemes": [
-          "whatsapp",
           "whatsapp"
         ],
         "NSAppTransportSecurity": {
-          "NSAllowsArbitraryLoads": true
+          "NSAllowsArbitraryLoads": false,
+          "NSAllowsLocalNetworking": true
         },
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -78,7 +78,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Matsya Sathi needs access to your photos so you can set a profile picture.",
-          "cameraPermission": "Matsya Sathi needs access to your camera so you can take a profile picture."
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ]
     ],
