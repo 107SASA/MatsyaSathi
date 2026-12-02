@@ -74,8 +74,44 @@ export async function importRoster({ text, source, dryRun }) {
 
 const iso = (d) => (d ? new Date(d).toISOString() : '');
 
-/** CSV export of registered farmers or the pre-registered roster. */
+/** Page through a model by id so a big table never loads in one query. */
+async function eachChunk(model, args, onRow) {
+  let cursor;
+  for (;;) {
+    const page = await model.findMany({
+      ...args,
+      take: CHUNK,
+      ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+      orderBy: { id: 'asc' },
+    });
+    page.forEach(onRow);
+    if (page.length < CHUNK) break;
+    cursor = page.at(-1).id;
+  }
+}
+
+/** CSV export of registered farmers, the pre-registered roster, or both (`all`). */
 export async function exportCsv(type) {
+  if (type === 'all') {
+    // Same people as the Farmers page: every Farmer plus roster rows that
+    // have not signed up yet (converted rows are already a Farmer).
+    const rows = [];
+    await eachChunk(prisma.farmer, {
+      select: {
+        id: true, name: true, phone: true, gender: true, state: true, district: true, village: true,
+        species: true, pondSize: true, stockingDensity: true, createdAt: true,
+      },
+    }, (f) => rows.push([f.name, f.phone, f.gender, f.state, f.district, f.village, f.species, f.pondSize, f.stockingDensity, iso(f.createdAt)]));
+    await eachChunk(prisma.farmerContact, {
+      where: { convertedFarmerId: null },
+      select: { id: true, name: true, phone: true, createdAt: true },
+    }, (c) => rows.push([c.name, c.phone, '', '', '', '', '', '', '', iso(c.createdAt)]));
+    return toCsv(
+      ['Name', 'Mobile Number', 'Gender', 'State', 'District', 'Village', 'Species', 'Pond Size', 'Stocking Density', 'Registered At'],
+      rows,
+    );
+  }
+
   if (type === 'contacts') {
     const rows = [];
     let cursor;

@@ -1,3 +1,5 @@
+import { Prisma } from '@prisma/client';
+
 import { prisma } from '../../db/prisma.js';
 import { runWithRlsContext } from '../../db/rlsContext.js';
 import { logger } from '../../config/logger.js';
@@ -198,6 +200,76 @@ export async function listFarmerContacts({ q, source, converted, page, pageSize 
   ]);
 
   return { ...paginated(items, total, { page, pageSize }), convertedCount };
+}
+
+/** Escape LIKE wildcards so user input matches literally. */
+const escapeLike = (v) => v.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/**
+ * Admin: one combined list of everyone on the Farmers page — registered app
+ * users (Farmer) plus roster entries (FarmerContact) that have not signed up
+ * yet. Converted roster rows are left out: that person is already in the list
+ * as a Farmer. Each item carries `kind: 'farmer' | 'contact'`.
+ *
+ * Paging spans two tables, so the ordering is done in SQL (UNION ALL of ids),
+ * then each page's rows are loaded through Prisma. Farmer-only filters
+ * (state, blocked) drop roster rows, which have no such fields.
+ */
+export async function listFarmerDirectory({ q, state, blocked, registration, page, pageSize }) {
+  const like = q ? `%${escapeLike(q)}%` : null;
+
+  const fWhere = [Prisma.sql`TRUE`];
+  if (state) fWhere.push(Prisma.sql`f."state" ILIKE ${escapeLike(state)}`);
+  if (blocked !== undefined) fWhere.push(Prisma.sql`f."blocked" = ${blocked}`);
+  if (like) {
+    fWhere.push(Prisma.sql`(f."name" ILIKE ${like} OR f."phone" LIKE ${like} OR f."village" ILIKE ${like})`);
+  }
+
+  const cWhere = [Prisma.sql`c."convertedFarmerId" IS NULL`];
+  if (like) cWhere.push(Prisma.sql`(c."name" ILIKE ${like} OR c."phone" LIKE ${like})`);
+
+  const includeFarmers = registration !== 'pending';
+  const includeContacts = registration !== 'registered' && !state && blocked === undefined;
+
+  const parts = [];
+  if (includeFarmers) {
+    parts.push(Prisma.sql`SELECT 'farmer' AS "kind", f."id", f."createdAt" FROM "Farmer" f WHERE ${Prisma.join(fWhere, ' AND ')}`);
+  }
+  if (includeContacts) {
+    parts.push(Prisma.sql`SELECT 'contact' AS "kind", c."id", c."createdAt" FROM "FarmerContact" c WHERE ${Prisma.join(cWhere, ' AND ')}`);
+  }
+
+  const { skip, take } = toSkipTake({ page, pageSize });
+
+  // $queryRaw is not a model call, so run it inside an RLS transaction.
+  const [rows, [{ total }], registeredCount, pendingCount] = await Promise.all([
+    parts.length
+      ? prisma.$transaction((tx) => tx.$queryRaw`
+          SELECT "kind", "id" FROM (${Prisma.join(parts, ' UNION ALL ')}) u
+          ORDER BY "createdAt" DESC, "id" ASC
+          LIMIT ${take} OFFSET ${skip}`)
+      : [],
+    parts.length
+      ? prisma.$transaction((tx) => tx.$queryRaw`
+          SELECT COUNT(*)::int AS "total" FROM (${Prisma.join(parts, ' UNION ALL ')}) u`)
+      : [{ total: 0 }],
+    prisma.farmer.count(),
+    prisma.farmerContact.count({ where: { convertedFarmerId: null } }),
+  ]);
+
+  const farmerIds = rows.filter((r) => r.kind === 'farmer').map((r) => r.id);
+  const contactIds = rows.filter((r) => r.kind === 'contact').map((r) => r.id);
+  const [farmers, contacts] = await Promise.all([
+    farmerIds.length ? prisma.farmer.findMany({ where: { id: { in: farmerIds } } }) : [],
+    contactIds.length ? prisma.farmerContact.findMany({ where: { id: { in: contactIds } } }) : [],
+  ]);
+  const byKey = new Map([
+    ...farmers.map((f) => [`farmer:${f.id}`, { kind: 'farmer', ...serializeFarmer(f) }]),
+    ...contacts.map((c) => [`contact:${c.id}`, { kind: 'contact', ...c }]),
+  ]);
+  const items = rows.map((r) => byKey.get(`${r.kind}:${r.id}`)).filter(Boolean);
+
+  return { ...paginated(items, total, { page, pageSize }), registeredCount, pendingCount };
 }
 
 /** Admin: single farmer with enquiries, ratings given, and tutorials viewed. */

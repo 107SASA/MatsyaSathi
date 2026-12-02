@@ -37,6 +37,10 @@ export const list = asyncHandler(async (req, res) => {
   res.json(await farmers.listFarmers(req.query));
 });
 
+export const listDirectory = asyncHandler(async (req, res) => {
+  res.json(await farmers.listFarmerDirectory(req.query));
+});
+
 export const listContacts = asyncHandler(async (req, res) => {
   res.json(await farmers.listFarmerContacts(req.query));
 });
@@ -80,7 +84,7 @@ export const importContacts = asyncHandler(async (req, res) => {
 export const exportFarmers = asyncHandler(async (req, res) => {
   const { type } = req.query;
   const csv = await exportCsv(type);
-  await auditFromReq(req, { action: 'EXPORT', entityType: type === 'contacts' ? 'FarmerContact' : 'Farmer', summary: 'csv export' });
+  await auditFromReq(req, { action: 'EXPORT', entityType: { contacts: 'FarmerContact', all: 'Farmer+FarmerContact' }[type] ?? 'Farmer', summary: 'csv export' });
   const stamp = new Date().toISOString().slice(0, 10);
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="matsya-${type}-${stamp}.csv"`);

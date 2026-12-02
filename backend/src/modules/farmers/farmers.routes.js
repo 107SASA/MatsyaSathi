@@ -11,6 +11,7 @@ import {
   pushTokenSchema,
   listFarmersQuery,
   listFarmerContactsQuery,
+  listFarmerDirectoryQuery,
   farmerIdParam,
   blockFarmerSchema,
   importRosterSchema,
@@ -102,6 +103,16 @@ router.post(
   csvUpload,
   validate(importRosterSchema),
   controller.importContacts,
+);
+
+// Combined list for the Farmers page. Above '/:id'.
+router.get(
+  '/directory',
+  authGuard,
+  requireAdmin,
+  requirePermission('farmers'),
+  validate(listFarmerDirectoryQuery, 'query'),
+  controller.listDirectory,
 );
 
 // MUST stay above '/:id' — Express matches in order, and '/:id' would

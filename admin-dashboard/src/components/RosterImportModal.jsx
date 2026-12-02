@@ -87,11 +87,11 @@ export default function RosterImportModal({ open, onClose, onImported }) {
   );
 
   return (
-    <Modal open={open} onClose={close} title="Import pre-registered farmers" footer={footer} size="xl">
+    <Modal open={open} onClose={close} title="Import farmers from CSV" footer={footer} size="xl">
       <div className="space-y-4">
         <p className="text-body-md text-on-surface-variant">
-          Upload a CSV with a <b>Name</b> and a <b>Mobile Number</b> column. Imported farmers appear under
-          Pre-registered; they still register in the app themselves, with their name pre-filled. Existing
+          Upload a CSV with a <b>Name</b> and a <b>Mobile Number</b> column. Imported farmers are added to the
+          Registered Farmers list; when they open the app their name is pre-filled. Existing
           entries and registered farmers are never changed.
         </p>
         <button type="button" onClick={downloadSample} className="text-label-lg text-primary underline">

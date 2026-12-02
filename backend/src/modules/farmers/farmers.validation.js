@@ -65,6 +65,21 @@ export const listFarmersQuery = z
   })
   .strict();
 
+// Combined list: registered farmers + roster entries not signed up yet.
+export const listFarmerDirectoryQuery = z
+  .object({
+    q: z.string().trim().min(1).max(80).optional(),
+    state: z.string().trim().min(1).max(120).optional(),
+    blocked: z
+      .enum(['true', 'false'])
+      .transform((v) => v === 'true')
+      .optional(),
+    // registered = app users only, pending = roster entries not signed up yet
+    registration: z.enum(['registered', 'pending']).optional(),
+    ...paginationFields,
+  })
+  .strict();
+
 // Imported roster (FarmerContact) — people who have not registered yet.
 export const listFarmerContactsQuery = z
   .object({
@@ -98,7 +113,7 @@ export const importRosterSchema = z
   })
   .strict();
 
-// GET /farmers/export?type=farmers|contacts
+// GET /farmers/export?type=all|farmers|contacts
 export const exportFarmersQuery = z
-  .object({ type: z.enum(['farmers', 'contacts']).default('farmers') })
+  .object({ type: z.enum(['all', 'farmers', 'contacts']).default('farmers') })
   .strict();

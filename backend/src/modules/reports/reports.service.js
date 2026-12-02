@@ -41,6 +41,8 @@ export async function getOverview() {
     farmersTotal,
     farmersBlocked,
     farmersNew,
+    importedTotal,
+    importedNew,
     doctorsTotal,
     doctorsActive,
     categoriesTotal,
@@ -52,6 +54,10 @@ export async function getOverview() {
     prisma.farmer.count(),
     prisma.farmer.count({ where: { blocked: true } }),
     prisma.farmer.count({ where: { createdAt: { gte: last30 } } }),
+    // Imported farmers not signed up yet count as registered too (same as
+    // the Farmers page); converted rows are already counted as a Farmer.
+    prisma.farmerContact.count({ where: { convertedFarmerId: null } }),
+    prisma.farmerContact.count({ where: { convertedFarmerId: null, createdAt: { gte: last30 } } }),
     prisma.doctor.count(),
     prisma.doctor.count({ where: { isActive: true } }),
     prisma.category.count(),
@@ -62,7 +68,11 @@ export async function getOverview() {
   ]);
 
   return {
-    farmers: { total: farmersTotal, blocked: farmersBlocked, newLast30d: farmersNew },
+    farmers: {
+      total: farmersTotal + importedTotal,
+      blocked: farmersBlocked,
+      newLast30d: farmersNew + importedNew,
+    },
     doctors: { total: doctorsTotal, active: doctorsActive },
     categories: { total: categoriesTotal },
     enquiries: { total: enquiriesTotal, last30d: enquiriesRecent },
