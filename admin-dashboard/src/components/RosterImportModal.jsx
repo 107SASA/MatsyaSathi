@@ -76,7 +76,8 @@ export default function RosterImportModal({ open, onClose, onImported }) {
       const form = new FormData();
       form.append('file', file);
       form.append('dryRun', String(dryRun));
-      const { data } = await api.post('/farmers/contacts/import', form);
+      // Thousands of rows take longer than the default 15 s request timeout.
+      const { data } = await api.post('/farmers/contacts/import', form, { timeout: 10 * 60 * 1000 });
       if (dryRun) setPreview(data);
       else {
         setResult(data);

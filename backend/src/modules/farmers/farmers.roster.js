@@ -7,6 +7,24 @@ export const ROSTER_MAX_ROWS = 20_000;
 const CHUNK = 1000;
 
 /**
+ * Mark roster entries converted to the Farmer with the same phone, in one
+ * statement per chunk (one update per row took minutes for thousands).
+ * $executeRaw is not a model call, so it runs inside an RLS transaction.
+ */
+async function linkContactsToFarmers(phones) {
+  for (let i = 0; i < phones.length; i += CHUNK) {
+    const chunk = phones.slice(i, i + CHUNK);
+    await prisma.$transaction((tx) => tx.$executeRaw`
+      UPDATE "FarmerContact" c
+      SET "convertedFarmerId" = f."id", "convertedAt" = NOW(), "updatedAt" = NOW()
+      FROM "Farmer" f
+      WHERE f."phone" = c."phone"
+        AND c."convertedFarmerId" IS NULL
+        AND c."phone" = ANY(${chunk}::text[])`);
+  }
+}
+
+/**
  * Admin farmer import (Farmer Management -> Import CSV).
  *
  * Each row needs a name and mobile number. When the row also has every
@@ -64,6 +82,11 @@ export async function importRoster({ text, source, dryRun }) {
     }
   }
 
+  // Numbers that already have a profile AND a roster entry not yet linked to
+  // it (e.g. an earlier import that was cut off): link them now so nobody
+  // shows twice in the list. Harmless to repeat.
+  const toLink = valid.filter((c) => registered.has(c.phone) && inRoster.has(c.phone)).map((c) => c.phone);
+
   const summary = {
     dryRun,
     hasProfileColumns: picked.hasProfileColumns,
@@ -80,11 +103,11 @@ export async function importRoster({ text, source, dryRun }) {
     skippedRows: skipped.slice(0, 100),
     created: 0,
   };
-  if (dryRun || !summary.toCreate) return summary;
+  if (dryRun) return summary;
+  await linkContactsToFarmers(toLink);
 
   // Full profiles: create the Farmer, then mark any roster entry for that
   // number converted (the same bookkeeping onboarding in the app does).
-  const now = new Date();
   for (let i = 0; i < full.length; i += CHUNK) {
     const batch = full.slice(i, i + CHUNK);
     const { count } = await prisma.farmer.createMany({
@@ -92,16 +115,7 @@ export async function importRoster({ text, source, dryRun }) {
       skipDuplicates: true, // a farmer who registered meanwhile is left as is
     });
     summary.created += count;
-    const upgrades = batch.filter((c) => inRoster.has(c.phone)).map((c) => c.phone);
-    if (upgrades.length) {
-      const farmers = await prisma.farmer.findMany({ where: { phone: { in: upgrades } }, select: { id: true, phone: true } });
-      for (const f of farmers) {
-        await prisma.farmerContact.updateMany({
-          where: { phone: f.phone, convertedFarmerId: null },
-          data: { convertedFarmerId: f.id, convertedAt: now },
-        });
-      }
-    }
+    await linkContactsToFarmers(batch.filter((c) => inRoster.has(c.phone)).map((c) => c.phone));
   }
 
   for (let i = 0; i < basic.length; i += CHUNK) {
