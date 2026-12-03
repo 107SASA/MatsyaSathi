@@ -7,13 +7,19 @@ export const ROSTER_MAX_ROWS = 20_000;
 const CHUNK = 1000;
 
 /**
- * Admin roster import (Farmer Management -> Import CSV).
+ * Admin farmer import (Farmer Management -> Import CSV).
  *
- * Add-only by design: new numbers become pre-registered contacts; numbers
- * already in the roster are left exactly as they are (name, source,
- * conversion), and registered Farmer rows are never touched. A number that
- * already belongs to a registered farmer is added and marked converted, the
- * same way scripts/import-farmer-contacts.js does it.
+ * Each row needs a name and mobile number. When the row also has every
+ * registration-form column (gender, state, district, village, species, pond
+ * size, stocking density), the farmer is created with that full profile, the
+ * same as finishing onboarding in the app: logging in with OTP then goes
+ * straight in. Rows with only name + phone are added to the roster and the
+ * farmer fills in the rest in the app.
+ *
+ * Add-only by design: a number that already has a farmer profile is never
+ * changed, and an existing roster entry keeps its name and source. A roster
+ * entry (name + phone from an earlier import) is upgraded to a full profile
+ * when a later file has its details. The preview (dryRun) writes nothing.
  *
  * @param {{ text: string, source: string, dryRun: boolean }} input
  */
@@ -28,46 +34,82 @@ export async function importRoster({ text, source, dryRun }) {
 
   const { valid, skipped } = validateRows(picked.rows);
 
-  // Which valid numbers are already in the roster / already registered?
-  const existing = new Set();
-  const registered = new Map();
+  // Which valid numbers are already in the roster / already have a profile?
+  const inRoster = new Set();
+  const registered = new Set();
   for (let i = 0; i < valid.length; i += CHUNK) {
     const phones = valid.slice(i, i + CHUNK).map((c) => c.phone);
-    const inRoster = await prisma.farmerContact.findMany({ where: { phone: { in: phones } }, select: { phone: true } });
-    for (const r of inRoster) existing.add(r.phone);
-    const farmers = await prisma.farmer.findMany({ where: { phone: { in: phones } }, select: { id: true, phone: true } });
-    for (const f of farmers) registered.set(f.phone, f.id);
+    const contacts = await prisma.farmerContact.findMany({ where: { phone: { in: phones } }, select: { phone: true } });
+    for (const r of contacts) inRoster.add(r.phone);
+    const farmers = await prisma.farmer.findMany({ where: { phone: { in: phones } }, select: { phone: true } });
+    for (const f of farmers) registered.add(f.phone);
   }
-  const fresh = valid.filter((c) => !existing.has(c.phone));
+
+  const full = []; // new full profiles (Farmer rows)
+  const basic = []; // new roster entries (name + phone)
+  const incompleteRows = []; // had some form details, added with name + phone only
+  let alreadyInList = 0;
+  for (const c of valid) {
+    if (registered.has(c.phone)) {
+      alreadyInList += 1;
+    } else if (c.profile) {
+      full.push(c);
+    } else if (inRoster.has(c.phone)) {
+      alreadyInList += 1;
+    } else {
+      basic.push(c);
+      if (c.profileIssues.length) {
+        incompleteRows.push({ row: c.rowNo, reason: `added with name and phone only: ${c.profileIssues.join('; ')}` });
+      }
+    }
+  }
 
   const summary = {
     dryRun,
+    hasProfileColumns: picked.hasProfileColumns,
     totalRows: picked.rows.length,
     valid: valid.length,
-    toCreate: fresh.length,
-    alreadyInRoster: valid.length - fresh.length,
-    alreadyRegistered: fresh.filter((c) => registered.has(c.phone)).length,
+    toCreate: full.length + basic.length,
+    toCreateFull: full.length,
+    toCreateBasic: basic.length,
+    upgraded: full.filter((c) => inRoster.has(c.phone)).length,
+    alreadyInList,
+    incomplete: incompleteRows.length,
+    incompleteRows: incompleteRows.slice(0, 100),
     skipped: skipped.length,
     skippedRows: skipped.slice(0, 100),
     created: 0,
   };
-  if (dryRun || !fresh.length) return summary;
+  if (dryRun || !summary.toCreate) return summary;
 
-  for (let i = 0; i < fresh.length; i += CHUNK) {
+  // Full profiles: create the Farmer, then mark any roster entry for that
+  // number converted (the same bookkeeping onboarding in the app does).
+  const now = new Date();
+  for (let i = 0; i < full.length; i += CHUNK) {
+    const batch = full.slice(i, i + CHUNK);
+    const { count } = await prisma.farmer.createMany({
+      data: batch.map((c) => ({ name: c.name, phone: c.phone, ...c.profile })),
+      skipDuplicates: true, // a farmer who registered meanwhile is left as is
+    });
+    summary.created += count;
+    const upgrades = batch.filter((c) => inRoster.has(c.phone)).map((c) => c.phone);
+    if (upgrades.length) {
+      const farmers = await prisma.farmer.findMany({ where: { phone: { in: upgrades } }, select: { id: true, phone: true } });
+      for (const f of farmers) {
+        await prisma.farmerContact.updateMany({
+          where: { phone: f.phone, convertedFarmerId: null },
+          data: { convertedFarmerId: f.id, convertedAt: now },
+        });
+      }
+    }
+  }
+
+  for (let i = 0; i < basic.length; i += CHUNK) {
     const { count } = await prisma.farmerContact.createMany({
-      data: fresh.slice(i, i + CHUNK).map((c) => ({ name: c.name, phone: c.phone, source })),
+      data: basic.slice(i, i + CHUNK).map((c) => ({ name: c.name, phone: c.phone, source })),
       skipDuplicates: true, // a number added by someone else meanwhile is simply skipped
     });
     summary.created += count;
-  }
-  const now = new Date();
-  for (const c of fresh) {
-    const farmerId = registered.get(c.phone);
-    if (!farmerId) continue;
-    await prisma.farmerContact.updateMany({
-      where: { phone: c.phone, convertedFarmerId: null },
-      data: { convertedFarmerId: farmerId, convertedAt: now },
-    });
   }
   return summary;
 }

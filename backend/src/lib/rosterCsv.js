@@ -2,9 +2,34 @@
 // scripts/import-farmer-contacts.js so both apply exactly the same rules.
 //
 // Expected columns (matched case / spacing-insensitively): Name | Mobile Number
+// Optional registration-form columns (all seven fill a full farmer profile):
+// Gender | State | District | Village | Species | Pond Size | Stocking Density
 
 export const NAME_KEYS = ['name', 'farmername', 'fullname'];
 export const PHONE_KEYS = ['mobilenumber', 'mobile', 'phone', 'phonenumber', 'contact', 'contactnumber'];
+
+// Registration-form fields, same as the app's onboarding. A header matches an
+// alias exactly, or starts with it ("Pond Size (acres)" -> pondsize).
+export const PROFILE_FIELDS = {
+  gender: ['gender', 'sex'],
+  state: ['state'],
+  district: ['district'],
+  village: ['village', 'villagename'],
+  species: ['species', 'primaryspecies', 'fishspecies', 'culturespecies'],
+  pondSize: ['pondsize', 'pondarea', 'pond'],
+  stockingDensity: ['stockingdensity', 'stocking'],
+};
+export const PROFILE_KEYS = Object.keys(PROFILE_FIELDS);
+
+const PROFILE_LABELS = {
+  gender: 'gender',
+  state: 'state',
+  district: 'district',
+  village: 'village',
+  species: 'species',
+  pondSize: 'pond size',
+  stockingDensity: 'stocking density',
+};
 
 export const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -66,6 +91,13 @@ export function pickRows(header, body) {
   const nameAt = keys.findIndex((k) => NAME_KEYS.includes(k));
   const phoneAt = keys.findIndex((k) => PHONE_KEYS.includes(k));
 
+  const profileAt = {};
+  for (const [field, aliases] of Object.entries(PROFILE_FIELDS)) {
+    let at = keys.findIndex((k) => aliases.includes(k));
+    if (at === -1) at = keys.findIndex((k) => aliases.some((a) => a.length > 4 && k.startsWith(a)));
+    if (at !== -1) profileAt[field] = at;
+  }
+
   if (nameAt === -1 || phoneAt === -1) {
     return {
       error:
@@ -78,19 +110,78 @@ export function pickRows(header, body) {
       name: String(cells[nameAt] ?? '').trim(),
       phone: cells[phoneAt],
       rowNo: i + 2,
+      profile: Object.fromEntries(
+        Object.entries(profileAt).map(([field, at]) => [field, String(cells[at] ?? '').trim()]),
+      ),
     })),
+    hasProfileColumns: Object.keys(profileAt).length > 0,
+  };
+}
+
+const GENDER_VALUES = { male: 'MALE', m: 'MALE', female: 'FEMALE', f: 'FEMALE', other: 'OTHER', o: 'OTHER' };
+const SPECIES_VALUES = { fish: 'Fish', shrimp: 'Shrimp', prawn: 'Shrimp', prawns: 'Shrimp', shrimps: 'Shrimp' };
+
+/** "2.5", "2.5 acres", "1,200" -> number, or NaN. */
+const toNumber = (v) => {
+  const m = String(v).replace(/,/g, '').match(/^\s*(\d+(?:\.\d+)?)/);
+  return m ? Number(m[1]) : NaN;
+};
+
+/**
+ * Registration-form columns of one row -> a full profile, or why not.
+ * Same rules as the app's onboarding (POST /farmers/me).
+ * @returns {{ profile: object|null, issues: string[], any: boolean }}
+ */
+export function parseProfile(raw = {}, name = '') {
+  const any = PROFILE_KEYS.some((k) => raw[k]);
+  if (!any) return { profile: null, issues: [], any };
+
+  const issues = [];
+  const missing = PROFILE_KEYS.filter((k) => !raw[k]).map((k) => PROFILE_LABELS[k]);
+  if (missing.length) issues.push(`missing ${missing.join(', ')}`);
+
+  const gender = raw.gender ? GENDER_VALUES[norm(raw.gender)] : undefined;
+  if (raw.gender && !gender) issues.push(`gender "${raw.gender}" is not Male, Female or Other`);
+
+  for (const k of ['state', 'district', 'village', 'species']) {
+    if (raw[k] && raw[k].length > 120) issues.push(`${PROFILE_LABELS[k]} longer than 120 characters`);
+  }
+
+  const pondSize = toNumber(raw.pondSize);
+  if (raw.pondSize && !(pondSize > 0 && pondSize <= 1_000_000)) issues.push(`pond size "${raw.pondSize}" is not a positive number`);
+  const stockingDensity = toNumber(raw.stockingDensity);
+  if (raw.stockingDensity && !(stockingDensity > 0 && stockingDensity <= 1_000_000)) {
+    issues.push(`stocking density "${raw.stockingDensity}" is not a positive number`);
+  }
+  if (name.length < 2) issues.push('name shorter than 2 characters');
+
+  if (issues.length) return { profile: null, issues, any };
+  return {
+    profile: {
+      gender,
+      state: raw.state,
+      district: raw.district,
+      village: raw.village,
+      species: SPECIES_VALUES[norm(raw.species)] ?? raw.species,
+      pondSize,
+      stockingDensity,
+    },
+    issues,
+    any,
   };
 }
 
 /**
  * Validate + de-duplicate parsed rows.
- * @returns {{ valid: {name, phone}[], skipped: {row, reason}[] }}
+ * `profile` is the full registration profile when every form column is filled
+ * and valid, else null (`profileIssues` says why, if any column was filled).
+ * @returns {{ valid: {name, phone, rowNo, profile, profileIssues}[], skipped: {row, reason}[] }}
  */
 export function validateRows(rows) {
   const valid = [];
   const skipped = [];
   const seen = new Map();
-  for (const { name, phone, rowNo } of rows) {
+  for (const { name, phone, rowNo, profile: rawProfile } of rows) {
     if (!name && !phone) continue; // trailing blank row
     const e164 = normalisePhone(phone);
     if (!name) {
@@ -110,7 +201,8 @@ export function validateRows(rows) {
       continue;
     }
     seen.set(e164, rowNo);
-    valid.push({ name, phone: e164 });
+    const { profile, issues } = parseProfile(rawProfile, name);
+    valid.push({ name, phone: e164, rowNo, profile, profileIssues: issues });
   }
   return { valid, skipped };
 }

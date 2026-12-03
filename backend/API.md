@@ -20,6 +20,7 @@ list responses are `{ items, page, pageSize, total, totalPages }`. `requireAdmin
 | DELETE | `/farmers/me` | FARMER | in-app account deletion (Play policy): removes the profile + cascaded activity, WhatsApp threads, broadcast records, pre-registered roster row, OTP codes and photo. 204 |
 | GET | `/farmers` | admin | `q, state, district, blocked, page, pageSize` |
 | GET | `/farmers/directory` | admin (`farmers`) | one list for the Farmers page: every Farmer plus roster rows not signed up yet. `q, state, blocked, registration (registered\|pending), page, pageSize`; each item has `kind: farmer\|contact`; envelope adds `registeredCount, pendingCount`. `state`/`blocked` apply to farmers only |
+| POST | `/farmers/contacts/import` | admin (`farmers`) | multipart `file` (CSV) + `dryRun` (`true` = preview, default) + `source?`. Columns: `Name`, `Mobile Number` required; `Gender, State, District, Village, Species, Pond Size, Stocking Density` optional — a row with all seven valid becomes a full Farmer profile, otherwise a roster entry. Add-only. → `{ toCreate, toCreateFull, toCreateBasic, upgraded, alreadyInList, incomplete, incompleteRows, skipped, skippedRows, created }` |
 | GET | `/farmers/export` | SUPER_ADMIN | CSV; `type = all\|farmers\|contacts` (`all` = same people as `/farmers/directory`) |
 | GET | `/farmers/:id` | admin | includes `_count.enquiries` |
 | PATCH | `/farmers/:id/block` | admin | `{ blocked: boolean }` |

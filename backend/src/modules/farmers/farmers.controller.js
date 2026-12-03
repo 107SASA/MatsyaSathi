@@ -74,8 +74,8 @@ export const importContacts = asyncHandler(async (req, res) => {
   if (!summary.dryRun) {
     await auditFromReq(req, {
       action: 'CREATE',
-      entityType: 'FarmerContact',
-      summary: `roster import: ${summary.created} added, ${summary.alreadyInRoster} already present, ${summary.skipped} skipped`,
+      entityType: 'Farmer',
+      summary: `farmer import: ${summary.created} added (${summary.toCreateFull} with full profile), ${summary.alreadyInList} already present, ${summary.skipped} skipped`,
     });
   }
   res.json(summary);
